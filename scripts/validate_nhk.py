@@ -324,7 +324,7 @@ TIER_ROUTE_PATTERN = (
 # These names can also describe products or project data, e.g. persistent
 # stores. Match selection, configuration or permission syntax in either guide.
 CODEX_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra|Persistent)"
-CODEX_ACTOR = r"(?:workers?|(?:sub)?agents?|implementers?|reviewers?|main[ -]thread|orchestrator|Codex|NHK|you)"
+CODEX_ACTOR = r"(?:workers?|helpers?|(?:sub)?agents?|implementers?|reviewers?|main[ -]thread|orchestrator|Codex|NHK|you)"
 CODEX_SELECTION = (
     rf"(?:the |an? )?{CODEX_FAMILY}\b"
     r"(?=$|[.,;:!?)]| (?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b(?!-))"
@@ -334,8 +334,8 @@ CODEX_ROUTE_PATTERN = (
     rf"\b(?:assign\w*|rout\w*|dispatch\w*|set\w*|switch\w*|default\w*) (?:all |the |an? )?"
     rf"(?:{CODEX_ACTOR}|model|preset|fallback) to {CODEX_SELECTION}|"
     # Ordinary choice verbs need a directive or a routing actor on the left.
-    rf"(?:(?:^|[.,;:!?*+-])\s*|\b{CODEX_ACTOR} (?:(?:can|may|must|should|will) )?)"
-    r"(?:(?:please|always|automatically|also|never|do not|not) )*"
+    rf"(?:(?:^|[.,;:!?*+-])\s*|\b{CODEX_ACTOR} (?:(?:can|may|must|shall|should|will|(?:is|are) \w+ to) )?)"
+    r"(?:(?:please|always|\w+ly|also|never|do not|not) )*"
     rf"(?:use[sd]?|using|select\w*|choos\w*|prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|run\w* in) {CODEX_SELECTION}|"
     rf"\b(?:rout\w*|dispatch\w*|assign\w*|default\w*|grant\w*|switch\w*|enable\w*|allow\w*|approv\w*) "
     rf"(?:to )?{CODEX_SELECTION}|"

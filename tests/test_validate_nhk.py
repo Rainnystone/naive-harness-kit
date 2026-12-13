@@ -1687,6 +1687,8 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "Prefer persistent storage. Give Ultra subscribers a receipt.",
             "Use persistent in-memory caching.",
             "Customers can choose Ultra for free shipping.",
+            "Workers help customers choose Ultra for free shipping.",
+            "Helpers must use persistent in-memory caching.",
             "Members prefer Luna for travel.",
             "Astra can import receipts.",
         ):
@@ -1712,6 +1714,9 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "The orchestrator must choose Ultra for all coding.",
             "Assign subagents to Luna.", "Default all workers to Ultra.",
             "Please use Ultra for all development.", "Never use Sol.", "Do not use Sol.",
+            "Workers shall use Ultra.", "Workers may only use Persistent.",
+            "Workers must only use Ultra.", "Helpers must use Ultra.",
+            "Workers are required to use Persistent.",
         ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
