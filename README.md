@@ -43,7 +43,9 @@ Replace `<skills-root>` with your agent's real skills folder (for Claude Code, u
 
 **3. Refresh the agent session** and check that all four skills are discoverable.
 
-**4. Open your project and start with `welcome-to-nhk`.** It looks around and hands you to the right next step. That is genuinely the whole routine.
+**4. Open your project and start with `welcome-to-nhk`.** It checks the project and guides you through any setup.
+
+Once you're ready, try “Change the ‘Download’ button to say ‘Export CSV’ and check that the file still downloads.” If the agent can't reach the download service, it still checks the new label and tells you why it couldn't verify the download.
 
 <details>
 <summary>Optional: double-check the install with Python</summary>

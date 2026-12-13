@@ -362,7 +362,7 @@ GOVERNANCE_ROLE_PATH_RES = (
 INSTRUCTION_BEHAVIOR = {
     "Execution Rules": ("Choose the simplest maintainable solution that meets acceptance without introducing avoidable technical debt.",),
     "Blockers and Human Approval": (
-        "During authorized implementation, resolve engineering uncertainty and take the next in-scope action through verification.",
+        "During authorized implementation, resolve uncertainty, finish unblocked work through verification, and report specific blockers.",
     ),
     "Git and Delivery": ("Lead with the outcome in the user’s language. Use plain words for verified results and decisions they must make.",),
 }
@@ -684,7 +684,11 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                        'Check runtime progress and lifecycle. A timeout alone is not a blocker and '
                        'does not require a nonexistent close tool.',
                        'The main thread owns integration, cross-task verification, recovery '
-                       'decisions, and the final result.'],
+                       'decisions, and the final result.',
+                       'Verify worker reports against the request, actual changes and test results. '
+                       'Finish omitted work through the selected workflow.',
+                       'Count fixes after failed tests as repair rounds. Respect approval gates, '
+                       'recovery limits and user stop requests.'],
  'Review Gates': ['In SDD, every atomic task or qualifying mechanical batch gets one independent '
                   'read-only reviewer with separate spec-compliance and task-quality verdicts. '
                   'Both must pass; self-review is not a substitute.',
@@ -1666,8 +1670,9 @@ def validate_shared_templates(
             issues.append(f"templates: shared worker contract is missing {token!r}")
 
     validate_wait_contract(agents, "templates: shared worker contract", issues)
+    active_sections = second_level_sections("\n".join(agents.values()))
     for heading, clauses in INSTRUCTION_BEHAVIOR.items():
-        require_section_text(agents, heading, clauses, "shared instruction template", issues)
+        require_section_text(active_sections, heading, clauses, "shared instruction template", issues)
 
     for template_name, blocks in (
         ("AGENTS-template.md", agents),

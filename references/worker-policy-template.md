@@ -48,6 +48,8 @@ Start with `# Worker Policy`, then use exactly these second-level headings in or
 - In the Matt Pocock workflow, independent ready tickets may run concurrently when the workflow and runtime support isolated write scopes and independent state, artifacts, services, and verification resources. Keep dependent or overlapping tickets sequential.
 - Check runtime progress and lifecycle. A timeout alone is not a blocker and does not require a nonexistent close tool.
 - The main thread owns integration, cross-task verification, recovery decisions, and the final result.
+- Verify worker reports against the request, actual changes and test results. Finish omitted work through the selected workflow.
+- Count fixes after failed tests as repair rounds. Respect approval gates, recovery limits and user stop requests.
 
 ### Review Gates
 

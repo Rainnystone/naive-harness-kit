@@ -43,7 +43,9 @@ cp -R welcome-to-nhk nhk-bootstrap nhk-upkeep nhk-archive references <skills-roo
 
 **3. 刷新 agent 会话**，确认四个 skill 都可发现。
 
-**4. 打开你的项目，从 `welcome-to-nhk` 开始。** 它会看一圈现场，再把你交给下一步该用的 skill。日常用法真的就这么多。
+**4. 打开你的项目，从 `welcome-to-nhk` 开始。** 它会检查项目，带你完成必要的设置。
+
+准备好后，可以直接说“把‘下载’按钮改成‘导出 CSV’，再试试文件还能不能下载。”如果连不上下载服务，助手仍会核对按钮上的新文字，并告诉你为什么没能验证下载功能。
 
 <details>
 <summary>可选：用 Python 再核对一次安装</summary>

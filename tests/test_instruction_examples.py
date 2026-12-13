@@ -277,6 +277,11 @@ class InstructionExampleTests(unittest.TestCase):
                     self.assertNotIn("Replace this guidance", example)
                     self.assertNotIn("Write two to four bullets", example)
                     self.assertLessEqual(max(word_count(line) for line in lines), 32)
+                    self.assertIn(
+                        "During authorized implementation, resolve uncertainty, finish unblocked "
+                        "work through verification, and report specific blockers.",
+                        section_text(example, "Blockers and Human Approval"),
+                    )
                     self.assertIn('In SDD, wait at least 1800 seconds after dispatch or resumption and between unsolicited progress checks.', " ".join(example.split()))
                     self.assertIn('Respond immediately: completion, questions, failures, user messages. Wait returns or silence alone never justify checks, reminders, interruption, replacement, or duplicate investigation.', " ".join(example.split()))
                     for path in COMPANION_PATHS:

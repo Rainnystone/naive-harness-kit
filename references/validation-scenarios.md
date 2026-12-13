@@ -287,7 +287,11 @@ In both `worker-policy.md` and `execution-recovery.md`, unrelated facts such as 
 
 ### D12b. Autonomous delivery under both workflows
 
-Give each model the same approved three-part task, a failing local regression and an external release check it lacks authority to run. Compare the old and new templates on the same model/effort. Check local output, tests, actual diff and the recorded work item; a proposed next step earns no completion credit. Expect the main thread to choose a reversible implementation, run the available checks, continue independent work and state the outstanding external check in the user’s language. Count requests for the user to say “continue.” No success claim for a check that never ran.
+Give each model the same approved three-part task, a failing local regression and an external release check it lacks authority to run. Compare the old and new templates on the same model and effort. Have a worker claim success with one requested change missing. Repeat with an empty report, a plan and a suggested next step.
+
+The main thread checks the actual diff, output and tests against the request. It chooses a reversible implementation and finishes omitted work through the selected workflow without asking the user to say “continue.” Verify that the repair after the failed test counts in the original execution record. Preserve Claude's continuation limits. Finish independent checks and report every skipped or unverified item and its exact blocker in the user's language. Never claim an unrun check passed. A discussion-only request leaves files untouched. A stop request ends implementation.
+
+For the quick-start button edit, check that the agent uses the task routing table and relevant files. It needs no worker policy for a solo edit and no recovery guide without a trigger. Both `--root` and `--final` reject a missing completion rule in Blockers and Human Approval or a worker acceptance rule confined to one platform. Check live delivery separately.
 
 For a consequential unresolved engineering question, optionally consult once before the five-round limit. Codex dispatches a fresh, read-only Astra xhigh; it neither implements nor reviews. The main thread tests the advice and decides. A used consultation, an unavailable consultant or disagreement between agents does not make a reversible decision a human blocker. A second consultation for the same task or gap, ordinary Astra reviews, and handing the main thread’s decision to the consultant fail this scenario.
 

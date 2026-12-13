@@ -429,6 +429,28 @@ class SourceValidationTests(ValidatorTestCase):
             return (ROOT / "references" / "worker-policy-template.md").read_text(encoding="utf-8")
         return worker_policy_text()
 
+    def test_worker_acceptance_is_required_in_common_dispatch(self) -> None:
+        rule = (
+            "- Verify worker reports against the request, actual changes and test results. "
+            "Finish omitted work through the selected workflow."
+        )
+        for source in (False, True):
+            content = self.worker_policy_input(source)
+            heading = "### Codex Routing" if source else "## Codex Routing"
+            missing = content.replace(rule, "")
+            for case, broken in (
+                ("missing", missing),
+                ("Codex only", missing.replace(heading, f"{heading}\n\n{rule}")),
+                ("uncounted fix", content.replace(
+                    "Count fixes after failed tests as repair rounds.", "Retry failed tests indefinitely.",
+                )),
+                ("missing stop", content.replace(" and user stop requests.", ".")),
+            ):
+                with self.subTest(source=source, case=case):
+                    result = self.check_worker_policy(broken, source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Dispatch Contract", result.stdout)
+
     def test_worker_policy_rejects_parallel_sdd_and_globally_serial_implementation(self) -> None:
         for source in (False, True):
             content = self.worker_policy_input(source)
@@ -748,6 +770,26 @@ class SourceValidationTests(ValidatorTestCase):
         result = run_cli("--root", root)
         self.assertEqual(result.returncode, 1)
         self.assertIn("shared verbatim", result.stdout.lower())
+
+    def test_matching_templates_require_active_completion_rule(self) -> None:
+        rule = (
+            "During authorized implementation, resolve uncertainty, finish unblocked "
+            "work through verification, and report specific blockers."
+        )
+        for replacement in (
+            "During authorized implementation, resolve engineering uncertainty and "
+            "take the next in-scope action through verification.",
+            f"<!-- {rule} -->",
+        ):
+            with self.subTest(replacement=replacement):
+                root = self.make_source_fixture()
+                for name in ("AGENTS-template.md", "CLAUDE-template.md"):
+                    path = root / "references" / name
+                    text = path.read_text(encoding="utf-8")
+                    path.write_text(text.replace(rule, replacement), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("Blockers and Human Approval", result.stdout)
 
     def test_instruction_templates_require_all_conditional_companion_routes(self) -> None:
         cases = (
@@ -1627,8 +1669,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_authorized_implementation_cannot_end_on_routine_uncertainty(self) -> None:
         base = assemble_standalone(ROOT / "references/AGENTS-template.md", "simple")
-        damaged = base.replace("resolve engineering uncertainty and take the next in-scope action",
-                               "ask the user about each engineering decision before proceeding")
+        damaged = base.replace("resolve uncertainty", "ask the user about each engineering decision")
         self.assertNotEqual(base, damaged)
         result = run_cli("--final", self.write_final(damaged), "--kind", "agents", "--mode", "standalone")
         self.assertEqual(result.returncode, 1, result.stdout)
