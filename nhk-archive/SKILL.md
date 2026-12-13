@@ -13,13 +13,15 @@ Reuse a `welcome-to-nhk` handoff only for the current workspace and current NHK 
 
 Match the named outcome, owning plan or tickets and evidence that all required checks passed. For moved materials follow the existing row in `archive/README.md`. If identity, completion or ownership is uncertain, report the gap and leave records untouched.
 
+Use the owning workflow even when the workspace default differs. If workspace rules override ownership or require removal before verification, report the conflict and leave this workstream untouched.
+
 Readiness and verification requests are read-only. Archive only with the human’s explicit approval for this workstream. Reuse it only for that same transition. If consent is unclear, ask once before writing. A decline leaves the work active.
 
 Select only records belonging to that workstream. Keep the canonical instructions, domain docs, `docs/agents/`, and the five companions active: `coding-agent-guide.md`, `implementation-planning.md`, `worker-policy.md`, `execution-recovery.md`, and `documentation-governance.md`.
 
 ## Record the archive
 
-Use the owning workflow even when the workspace default differs. Read `../references/archive-readme-template.md` for the row format. Reuse the existing identity, row, archive date and destination on retry. Preserve unrelated entries. Verify a completed transition without repeating writes or resets.
+Read `../references/archive-readme-template.md` for the row format. Reuse the existing identity, row, archive date and destination on retry. Preserve unrelated entries. Verify a completed transition without repeating writes or resets.
 
 ### Matt
 

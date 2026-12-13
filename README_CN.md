@@ -91,6 +91,7 @@ python3 -B scripts/validate_nhk.py --install-root <skills-root>
 
 - 根目录 tracking 文件按需出现，不是默认永远存在。
 - 问“导出功能可以归档了吗？”只会核对完成证据。你明确同意归档这项工作后，Matt 在索引中链接原始记录。Superpowers 核对副本和链接后，才按项目约定移动不再共享的原件。重试沿用同一条索引。
+- 如果项目规则要求归档时改用其他工作流，或在核验前删除原件，NHK 会指出冲突，保留这项工作的原状。
 - 对 NHK 面向的新手项目来说，路由表就是新手需要的浅层 code map。再另做一张 codemap，多半只是让第一次进仓库的人同时迷路在两张地图里。
 - 文档的生命周期要明确写下来，依据是 `references/documentation-governance-template.md`，不靠脑补。
 

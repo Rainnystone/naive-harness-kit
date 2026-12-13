@@ -86,8 +86,13 @@ SKILL_WORKFLOW_CONTRACTS = {
         "Readiness and verification requests are read-only.",
         "evidence that all required checks passed",
         "Archive only with the human’s explicit approval for this workstream.",
+        "Use the owning workflow even when the workspace default differs.",
+        "If workspace rules override ownership or require removal before verification, "
+        "report the conflict and leave this workstream untouched.",
         "Reuse the existing identity, row, archive date and destination on retry.",
         "Keep local sources and tracking in place.",
+        "Reuse matching staged copies even after interruption before indexing.",
+        "Never overwrite unrelated material.",
         "Once the copies and index are verified, remove active originals only as workspace "
         "governance requires and only when other work no longer needs them.",
     ),
@@ -319,12 +324,21 @@ TIER_ROUTE_PATTERN = (
 # These names can also describe products or project data, e.g. persistent
 # stores. Match selection, configuration or permission syntax in either guide.
 CODEX_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra|Persistent)"
+CODEX_ACTOR = r"(?:workers?|(?:sub)?agents?|implementers?|reviewers?|main[ -]thread|orchestrator|Codex|NHK|you)"
+CODEX_SELECTION = (
+    rf"(?:the |an? )?{CODEX_FAMILY}\b"
+    r"(?=$|[.,;:!?)]| (?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b(?!-))"
+)
 CODEX_ROUTE_PATTERN = (
-    # Selecting a model or mode, with or without an explicit field name.
-    rf"\b(?:use[sd]?|using|select\w*|choos\w*|rout\w*|dispatch\w*|assign\w*|default\w*|"
-    rf"prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|grant\w*|"
-    rf"switch\w*|enable\w*|allow\w*|approv\w*|run\w* in)\s+(?:to\s+)?(?:the\s+|a\s+|an\s+)?{CODEX_FAMILY}\b"
-    rf"(?=$|[.,;:!?)]|\s+(?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b)|"
+    # Explicit assignment targets, e.g. "assign workers to ..." or "set the model to ...".
+    rf"\b(?:assign\w*|rout\w*|dispatch\w*|set\w*|switch\w*|default\w*) (?:all |the |an? )?"
+    rf"(?:{CODEX_ACTOR}|model|preset|fallback) to {CODEX_SELECTION}|"
+    # Ordinary choice verbs need a directive or a routing actor on the left.
+    rf"(?:(?:^|[.,;:!?*+-])\s*|\b{CODEX_ACTOR} (?:(?:can|may|must|should|will) )?)"
+    r"(?:(?:please|always|automatically|also|never|do not|not) )*"
+    rf"(?:use[sd]?|using|select\w*|choos\w*|prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|run\w* in) {CODEX_SELECTION}|"
+    rf"\b(?:rout\w*|dispatch\w*|assign\w*|default\w*|grant\w*|switch\w*|enable\w*|allow\w*|approv\w*) "
+    rf"(?:to )?{CODEX_SELECTION}|"
     rf"\b(?:model|preset|worker|fallback|dispatch)\s*(?::|=|\bis\b)?\s*{CODEX_FAMILY}\b|"
     # Naming a configuration or granting a role.
     rf"\b{CODEX_FAMILY}\s+(?:(?:at|with|is|is the)\s+)?(?:models?|presets?|workers?|low|medium|high|"
@@ -710,8 +724,8 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                        'decisions, and the final result.',
                        'Verify worker reports against the request, actual changes and test results. '
                        'Finish omitted work through the selected workflow.',
-                       'Count fixes after failed tests as repair rounds. Respect approval gates, '
-                       'recovery limits and user stop requests.'],
+                       'Count fixes after failed acceptance checks as repair rounds. Initial TDD work uses none. '
+                       'Respect approval gates, recovery limits and user stop requests.'],
  'Review Gates': ['In SDD, every atomic task or qualifying mechanical batch gets one independent '
                   'read-only reviewer with separate spec-compliance and task-quality verdicts. '
                   'Both must pass; self-review is not a substitute.',
@@ -1105,14 +1119,18 @@ def validate_planning_contract(
             issues.append(f"{label} Workflow Compatibility is missing the route for a workstream with a different owner")
 
     if workflow == "Matt":
+        tickets = r"\b(?:every|each|all) (?:the )?(?:(?:ready|Matt) ){0,2}tickets?\b"
+        sdd = r"Superpowers SDD"
         validate_declared_clauses(
             sections, MATT_PLANNING_DECLARATIONS, label, issues,
-            r"\b(?:run|require|use) Superpowers SDD for (?:each|every|all) (?:Matt )?tickets?\b"
+            rf"\b(?:run|require|use) {sdd} for {tickets}"
+            rf"|\b{sdd} is (?:required|mandatory) for {tickets}"
+            rf"|{tickets} (?:(?:must|should|shall|always) )*(?:runs?|requires?|uses?|follows?) {sdd}\b"
             r"|\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
             r"(?:(?:must|should|may|can|will|always|directly|itself|personally) )*"
             r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
             r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? "
-            r"(?:for )?(?:every|each|all) (?:Matt )?tickets?\b"
+            rf"(?:for )?{tickets}"
             r"|\b(?:track|record|maintain) (?:progress|state) (?:separately )?in both ledgers\b",
         )
         return
@@ -2340,7 +2358,11 @@ def validate_source(root: Path) -> list[str]:
         require_section_text(
             shape_sections,
             "Archive Transition Invariants",
-            ("A workstream keeps its owning workflow when the default changes.",),
+            (
+                "A workstream keeps its owning workflow when the default changes.",
+                "Matt indexes originals in place.",
+                "Superpowers verifies copies and index before any move.",
+            ),
             "documentation-governance-template.md workflow lifecycle",
             issues,
         )

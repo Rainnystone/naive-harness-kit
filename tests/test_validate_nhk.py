@@ -442,7 +442,10 @@ class SourceValidationTests(ValidatorTestCase):
                 ("missing", missing),
                 ("Codex only", missing.replace(heading, f"{heading}\n\n{rule}")),
                 ("uncounted fix", content.replace(
-                    "Count fixes after failed tests as repair rounds.", "Retry failed tests indefinitely.",
+                    "Count fixes after failed acceptance checks as repair rounds.", "Retry failed tests indefinitely.",
+                )),
+                ("initial TDD counted", content.replace(
+                    "Initial TDD work uses none.", "Count the first red test too.",
                 )),
                 ("missing stop", content.replace(" and user stop requests.", ".")),
             ):
@@ -708,8 +711,13 @@ class SourceValidationTests(ValidatorTestCase):
             ("nhk-archive", "Readiness and verification requests are read-only."),
             ("nhk-archive", "evidence that all required checks passed"),
             ("nhk-archive", "Archive only with the human’s explicit approval for this workstream."),
+            ("nhk-archive", "Use the owning workflow even when the workspace default differs."),
+            ("nhk-archive", "If workspace rules override ownership or require removal before verification, "
+                            "report the conflict and leave this workstream untouched."),
             ("nhk-archive", "Reuse the existing identity, row, archive date and destination on retry."),
             ("nhk-archive", "Keep local sources and tracking in place."),
+            ("nhk-archive", "Reuse matching staged copies even after interruption before indexing."),
+            ("nhk-archive", "Never overwrite unrelated material."),
             ("nhk-archive", "Once the copies and index are verified"),
             ("nhk-archive", "only when other work no longer needs them"),
         ):
@@ -996,15 +1004,20 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertIn("worker-policy.md", result.stdout)
 
     def test_governance_template_keeps_workstream_ownership_on_archive(self) -> None:
-        root = self.make_source_fixture()
-        path = root / "references" / "documentation-governance-template.md"
-        policy = "A workstream keeps its owning workflow when the default changes."
-        text = path.read_text()
-        self.assertIn(policy, text)
-        path.write_text(text.replace(policy, "Archive using the current default.") + "\n" + policy)
-        result = run_cli("--root", root)
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("Archive Transition Invariants", result.stdout)
+        for policy, unsafe in (
+            ("A workstream keeps its owning workflow when the default changes.", "Archive using the current default."),
+            ("Matt indexes originals in place.", "Remove original tickets after indexing."),
+            ("Superpowers verifies copies and index before any move.", "Delete originals before verification."),
+        ):
+            with self.subTest(policy=policy):
+                root = self.make_source_fixture()
+                path = root / "references" / "documentation-governance-template.md"
+                text = path.read_text()
+                self.assertIn(policy, text)
+                path.write_text(text.replace(policy, unsafe) + "\n" + policy)
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("Archive Transition Invariants", result.stdout)
 
     def test_review_source_alias_and_class_conflicts(self) -> None:
         cases = (
@@ -1360,6 +1373,16 @@ class SourceValidationTests(ValidatorTestCase):
                 for name in names:
                     self.assertIn(f"{name}: missing required fact", result.stdout)
 
+    def assert_readme_fact_required(self, name: str, required: str, replacement: str = "REMOVED") -> None:
+        root = self.make_source_fixture()
+        path = root / name
+        content = path.read_text(encoding="utf-8")
+        self.assertIn(required, content)
+        path.write_text(content.replace(required, replacement, 1), encoding="utf-8")
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"{name}: missing required fact", result.stdout)
+
     def test_readme_main_thread_guidance_drift_fails(self) -> None:
         cases = (
             ("README.md", "we suggest GPT-6.3 Astra high", "we suggest another available model"),
@@ -1373,14 +1396,7 @@ class SourceValidationTests(ValidatorTestCase):
         )
         for name, required, replacement in cases:
             with self.subTest(name=name, required=required):
-                root = self.make_source_fixture()
-                path = root / name
-                content = path.read_text(encoding="utf-8")
-                self.assertIn(required, content)
-                path.write_text(content.replace(required, replacement, 1), encoding="utf-8")
-                result = run_cli("--root", root)
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn(f"{name}: missing required fact", result.stdout)
+                self.assert_readme_fact_required(name, required, replacement)
 
     def test_readme_preset_drift_fails(self) -> None:
         cases = (
@@ -1399,14 +1415,7 @@ class SourceValidationTests(ValidatorTestCase):
         )
         for name, required in cases:
             with self.subTest(name=name, required=required):
-                root = self.make_source_fixture()
-                path = root / name
-                content = path.read_text()
-                self.assertIn(required, content)
-                path.write_text(content.replace(required, "REMOVED", 1))
-                result = run_cli("--root", root)
-                self.assertEqual(result.returncode, 1, result.stdout)
-                self.assertIn(f"{name}: missing required fact", result.stdout)
+                self.assert_readme_fact_required(name, required)
 
     def test_readme_only_versions_the_main_thread_suggestion(self) -> None:
         for route in ("GPT-6.2 Astra xhigh", "GPT-6.3 Astra high", "GPT-6.3 Astra max"):
@@ -1676,6 +1685,9 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "Persistent storage is enabled for the Ultra plan.",
             "Sol handles billing data. Use persistent data stores.",
             "Prefer persistent storage. Give Ultra subscribers a receipt.",
+            "Use persistent in-memory caching.",
+            "Customers can choose Ultra for free shipping.",
+            "Members prefer Luna for travel.",
             "Astra can import receipts.",
         ):
             for kind, content in (
@@ -1694,6 +1706,12 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "Use Terra.", "Dispatch Terra.", "Model: Terra.", "Terra xhigh.",
             "Model: Persistent.", "Route to Ultra.", "Luna is approved for coding.",
             "Use Astra as fallback.", "Sol xhigh.", "Dispatch Persistent for diagnosis.",
+            "Automatically assign workers to Ultra.", "Set the model to Persistent.",
+            "Always route workers to Luna.",
+            "The main thread must use Persistent for all work.",
+            "The orchestrator must choose Ultra for all coding.",
+            "Assign subagents to Luna.", "Default all workers to Ultra.",
+            "Please use Ultra for all development.", "Never use Sol.", "Do not use Sol.",
         ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
@@ -2039,11 +2057,29 @@ class FinalValidationTests(ValidatorTestCase):
         result = run_cli("--final", self.write_final(content), "--kind", "planning-guide")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_matt_tickets_cannot_be_assigned_a_second_execution_workflow(self) -> None:
+    def assert_matt_planning_conflict(self, rule: str) -> None:
         guide = planning_guide_text(workflow="Matt")
-        result = run_cli("--final", self.write_final(guide + "\nRun Superpowers SDD for every Matt ticket."),
-                         "--kind", "planning-guide")
-        self.assertEqual(result.returncode, 1, result.stdout)
+        root = self.make_source_fixture()
+        path = root / "references" / "implementation-planning-template.md"
+        path.write_text(path.read_text().replace("Workflow: Matt\n", f"Workflow: Matt\n\n- {rule}\n"))
+        for mode, args in (
+            ("--root", (root,)),
+            ("--final", (self.write_final(guide + "\n" + rule), "--kind", "planning-guide")),
+        ):
+            with self.subTest(mode=mode):
+                result = run_cli(mode, *args)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("orchestration", result.stdout)
+
+    def test_matt_tickets_cannot_be_assigned_a_second_execution_workflow(self) -> None:
+        for rule in (
+            "Run Superpowers SDD for every Matt ticket.",
+            "Each Matt ticket must use Superpowers SDD.",
+            "All ready tickets require Superpowers SDD.",
+            "Superpowers SDD is required for every Matt ticket.",
+        ):
+            with self.subTest(rule=rule):
+                self.assert_matt_planning_conflict(rule)
 
     def test_matt_spec_cannot_route_all_ticket_work_to_the_orchestrator(self) -> None:
         guide = planning_guide_text(workflow="Matt")
@@ -2052,21 +2088,20 @@ class FinalValidationTests(ValidatorTestCase):
             "The orchestrator always implements and debugs every ticket directly.",
             "The main thread must always implement each Matt ticket.",
             "In `implement-spec`, the main thread must debug each Matt ticket.",
+            "For `implement-spec`, the main thread implements all ready tickets.",
+            "The orchestrator debugs every ready Matt ticket.",
             "Have the main agent implement all tickets itself.",
             "The coordinator handles implementation and debugging for every ticket.",
         ):
             with self.subTest(extra=extra):
-                content = guide.replace("## Wide Changes", f"- {extra}\n\n## Wide Changes", 1)
-                result = run_cli("--final", self.write_final(content),
-                                 "--kind", "planning-guide")
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn("orchestration", result.stdout)
+                self.assert_matt_planning_conflict(extra)
 
         for fact in (
             "With `implement`, the main thread may implement one named ticket.",
             "With `implement`, the main thread always debugs the selected ticket.",
             "The report orchestrator implements the export interface.",
             "The main thread verifies every ticket after the implementer debugs it.",
+            "Each Matt ticket records whether the project supports Superpowers SDD.",
         ):
             with self.subTest(fact=fact):
                 result = run_cli("--final", self.write_final(guide + "\n" + fact),

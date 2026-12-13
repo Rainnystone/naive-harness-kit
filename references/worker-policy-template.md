@@ -51,7 +51,7 @@ Start with `# Worker Policy`, then use exactly these second-level headings in or
 - Check runtime progress and lifecycle. A timeout alone is not a blocker and does not require a nonexistent close tool.
 - The main thread owns integration, cross-task verification, recovery decisions, and the final result.
 - Verify worker reports against the request, actual changes and test results. Finish omitted work through the selected workflow.
-- Count fixes after failed tests as repair rounds. Respect approval gates, recovery limits and user stop requests.
+- Count fixes after failed acceptance checks as repair rounds. Initial TDD work uses none. Respect approval gates, recovery limits and user stop requests.
 
 ### Review Gates
 

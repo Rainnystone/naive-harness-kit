@@ -91,6 +91,7 @@ A few opinions come baked in:
 
 - Root tracking files appear only when the work needs them, not by default.
 - Ask “Is export ready to archive?” for a read-only check. If you approve archiving export, Matt links the originals. Superpowers verifies copies and links, then moves only unshared originals that your project marks for removal. Retries reuse the same entry.
+- If project rules would switch workflows during archive or delete originals before verification, NHK flags the conflict and leaves the work untouched.
 - For the beginner-sized projects NHK is built for, the routing table is the shallow code map. A second codemap would mostly give newcomers two maps to get lost between.
 - Documentation lifecycle is written down explicitly, following `references/documentation-governance-template.md`, rather than left to guesswork.
 

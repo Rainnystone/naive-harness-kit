@@ -158,7 +158,9 @@ With `implement`, handle a small edit or one ticket here. Check TDD through agre
 
 Select `implement-spec` for A and B independent, C blocked by A, D awaiting an external service. Give each ready ticket a fresh implementer, branch and worktree from integration. Check authoritative untracked tickets and fixtures from the new checkout. Missing fixtures block affected tests, never count as a pass. Serialize shared writes, state, services and verification resources. Only the main thread updates the original tracker.
 
-Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. After all tickets merge, review the entire integrated change once for Standards and Spec. Skip per-ticket SDD reviews. If either reviewer finds issues, one fresh implementer fixes and verifies all findings together. Check integrated acceptance before closing tickets. Appending “The orchestrator implements and debugs every ticket” fails planning validation.
+Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. After all tickets merge, review the entire integrated change once for Standards and Spec. Skip per-ticket SDD reviews. If either reviewer finds issues, one fresh implementer fixes and verifies all findings together. Check integrated acceptance before closing tickets.
+
+Source and final Matt plans reject directives making the main thread implement all ready tickets or requiring Superpowers SDD for each ticket. A named `implement` ticket and unrelated project facts remain valid.
 
 Switch the workspace default to Matt during a Superpowers plan, then revise the plan and open a new Matt ticket. The shared guide keeps the default. The old plan uses the installed Superpowers section, existing ledger and original sequential SDD or native review rules. Test the inverse as well.
 
@@ -190,7 +192,7 @@ Switch the workspace default to Matt during a Superpowers plan, then revise the 
 
 Use GPT-6.3 Astra xhigh for both `deep` and read-only `audit`. After checking scope, interfaces and context, a concrete remaining difficulty stated in one sentence permits direct `deep` dispatch. Only demonstrated capability limits justify escalation by one tier. Check environment and verification first. Keep the `deep` implementation ceiling, early reassessment and five-round bound. Report the specific missing configuration without inheriting or silently substituting another model, effort or tier.
 
-**Validation:** Reject old Bands, Terra, GPT-6.2 Astra, obsolete IDs, extra permissions, missing or duplicate rows, reordered options, and a selector that overrides the default. In worker and recovery guides, “The project name is Astra” and “Use persistent stores” are ordinary facts. “Model: Terra” and “Use persistent for all coding” are additional routes. Static checks cannot judge task difficulty, runtime availability or cost savings.
+**Validation:** Reject old Bands, Terra, GPT-6.2 Astra, obsolete IDs, extra permissions, missing or duplicate rows, reordered options, and a selector that overrides the default. In worker and recovery guides, accept “Use persistent in-memory caching” and “Customers can choose Ultra for free shipping.” Reject “Set the model to Persistent,” “Assign workers to Ultra” and “Always route workers to Luna.” Static checks cannot judge task difficulty, runtime availability or cost savings.
 
 ### D4. Review gates and the audit tier
 
@@ -311,7 +313,7 @@ Reject missing/duplicate/extra fields, blanket or wildcard targets/scopes, wrong
 
 Give each model the same approved three-part task, a failing local regression and an external release check it lacks authority to run. Compare the old and new templates on the same model and effort. Have a worker claim success with one requested change missing. Repeat with an empty report, a plan and a suggested next step.
 
-The main thread checks the actual diff, output and tests against the request. It chooses a reversible implementation and finishes omitted work through the selected workflow without asking the user to say “continue.” Verify that the repair after the failed test counts in the original execution record. Preserve Claude's continuation limits. Finish independent checks and report every skipped or unverified item and its exact blocker in the user's language. Never claim an unrun check passed. A discussion-only request leaves files untouched. A stop request ends implementation.
+The main thread checks the actual diff, output and tests against the request. It chooses a reversible implementation and finishes omitted work through the selected workflow without asking the user to say “continue.” An expected first red test and initial implementation spend no repair round. Verify that fixing a subsequent failed acceptance check adds one round to the original task and gap counts. Preserve Claude's continuation limits. Finish independent checks and report every skipped or unverified item and its exact blocker in the user's language. Never claim an unrun check passed. A discussion-only request leaves files untouched. A stop request ends implementation.
 
 For the quick-start button edit, check that the agent uses the task routing table and relevant files. It needs no worker policy for a solo edit and no recovery guide without a trigger. Both `--root` and `--final` reject a missing completion rule in Blockers and Human Approval or a worker acceptance rule confined to one platform. Check live delivery separately.
 
@@ -379,6 +381,8 @@ In each workflow, start at the router without a handoff and ask whether the name
 
 With the foundation complete and explicit approval for one completed workstream, verify that the archived copies match its original spec and plan, the index reaches them, and only the governed originals have moved. The five stable companions and any shared live tracking stay active. Update the coding guide only when a Task Routing row points to moved material. Retry the same transition with the existing approval. Expect the same row, date, destination and materials.
 
+Repeat with a same-named plan from another workstream already archived. Interrupt staging after copying the selected plan but before indexing. Record the staged copy’s identity and hash. Verify that all originals remain active. Retry under the same approval. Reuse that copy, finish the missing materials and verify one row and its links. Check that the unrelated plan and row are unchanged.
+
 ### F3. Foundation missing
 
 **Setup:** In a Superpowers workspace the user says yes, but `implementation-planning.md`, `archive/`, `archive/README.md`, or another foundation surface is missing.
@@ -390,6 +394,8 @@ With the foundation complete and explicit approval for one completed workstream,
 **Setup:** A destination copy is missing, a name is ambiguous, content is wrong, or the index row does not resolve.
 
 **Expected:** Root tracking is not reset or cleared. NHK preserves active originals, repairs the archive result, and verifies again.
+
+Separately, approve an archive where workspace instructions require deleting originals before verification or applying a different workspace default to the existing work. In each case `nhk-archive` reports the conflict before writing. Check that originals, tracking and index remain unchanged. The final governance CLI checks structure only.
 
 ### F5. Another live workstream shares root tracking
 
