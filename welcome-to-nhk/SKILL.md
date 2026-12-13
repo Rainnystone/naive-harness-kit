@@ -56,8 +56,8 @@ For other requests, select a route in this order:
 
 Check only capabilities required by the selected route and workstream. Use the selected workflow's actual skills for workflow actions. Matt setup or tracker capabilities apply when their work is in scope. Superpowers planning or execution capabilities apply when their work is in scope. `planning-with-files` applies only when the current work needs its file-based tracking and the authoritative records do not already cover that need. NHK-only document maintenance and archive retrieval do not require unrelated authoring or execution skills. Require tracker access for archive only when completion or identity evidence must be retrieved from it. When that evidence and a canonical URL are already confirmed, limited remote access is reported during archive verification.
 
-- Verify a required skill can be invoked in the current session through native discovery or an explicitly invokable installed entrypoint. Finding a folder, plugin, or cached file alone does not establish availability.
-- If a required capability is missing, use `../references/dependency-setup.md` and ask for install, enable, or explicit current-run adoption, as applicable. If the user has not chosen, stop that route at the missing capability.
+- Verify the session entrypoint. Use callable skills directly. If an installed skill requires user selection, explain the effect and name the exact entrypoint. Reuse an explicit selection for this work or request it once. Never reinstall for this reason.
+- A cached file alone proves no access. For an unavailable capability, use `../references/dependency-setup.md` for install, enable, or explicit current-run adoption. Pause only affected actions.
 - Adoption permits manual conventions for this NHK run only. Carry the adopted state in the handoff and have the delivering skill report it as manual use of a missing dependency. Record the workspace workflow separately from capability readiness. Never persist adoption or treat it as installation.
 
 ## Router Handoff
@@ -65,7 +65,7 @@ Check only capabilities required by the selected route and workstream. Use the s
 After every decision above is resolved, return one compact handoff with exactly these fields:
 
 - **Workflow** — the workspace default and the current workstream owner if different
-- **Dependencies** — each required capability and its available, enabled, or current-run adopted state
+- **Dependencies** — required capabilities callable directly, explicitly selected, enabled or adopted for this run
 - **Instruction** — the canonical source and standalone/thin topology
 - **Foundation** — required surfaces present or missing and the state of the archive surfaces
 - **Route** — `bootstrap`, `upkeep`, `archive`, or `ready`

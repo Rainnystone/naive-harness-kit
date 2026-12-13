@@ -106,6 +106,8 @@ NHK 的每个选择，都来自对 coding agent 实际表现的几条朴素观�
 
 ## 两套工作流怎样选、怎样搭配
 
+使用 Matt 时，可以直接说“帮我改一下按钮上的字”或“做第 4 张工单”。用 `implement` 就能在当前会话完成这次改动。想“按规格做完整个导出功能”时，选择 `implement-spec`，每张工单都有独立的实施者和工作区。已安装的技能如果需要你亲自选择，NHK 会说明怎么选，选过一次就沿用，无需重装。
+
 - **Matt。** 缺少工单或领域配置时使用 Matt 的项目 setup。主指令中的 `## Agent skills` 导航指向 `docs/agents/issue-tracker.md`、`docs/agents/domain.md`；配置了 triage 才加入 `docs/agents/triage-labels.md`。双入口项目把这节放在 `AGENTS.md`，薄 `CLAUDE.md` 只负责导入。本地 tracker 使用 `.scratch/<feature>/spec.md` 和 `issues/` 下每票一份文件；远程 tracker 保留原编号、讨论和依赖。
 - **Superpowers。** 这项工作的需求、计划和进度由它的 spec、plan 和执行记录管理。项目也可以用 Matt 的 `GLOSSARY.md`、`GLOSSARY-MAP.md` 和架构决策记录（ADR）。这些知识按需建立，功能完成后仍留在项目里。旧项目中的 `CONTEXT.md` 先核实内容，再决定是否按旧版词表迁移。
 
@@ -176,7 +178,9 @@ thin CLAUDE 只 import AGENTS。五份 companion docs 始终使用反引号普�
 
 **你已经做过的决定。** 已有的人类决定可以在 `worker-policy.md` 中保留为范围明确的普通派工例外。[派工模板](references/worker-policy-template.md)规定用一条 JSON 列表记录，写明目标、仓库相对路径范围、角色、一个 `light`、`standard` 或 `deep` 预设，以及具体批准依据。Bootstrap 和 upkeep 必须核对这个决定及其边界，不能编造授权。正常规则和型号目录仍然保留，记录只改变完全匹配范围内的预设选择；它不能豁免 worker class、审查要求、预算、`audit` 档或递归授权。可选的 validator 只检查记录结构，不证明你真的同意过；未记录的冲突，以及格式错误或范围笼统的记录仍会失败。
 
-**规划。** `implementation-planning.md` 记录项目默认流程。旧任务仍由另一套流程负责时，沿用其原始记录和已安装规划模板的对应章节。Superpowers overlay 把计划拆成能够独立测试、值得独立审查的最小交付。Matt 在 tracker 里记录可独立验证的纵向切片、验收和依赖；`implement-spec` 可在隔离工作树中并行处理已就绪的独立工单，集成后对照项目规范和原始需求审查。更换项目默认值后，进行中的计划仍沿用原流程。
+**规划。** `implementation-planning.md` 记录项目默认流程。旧任务仍由另一套流程负责时，沿用其原始记录和已安装规划模板的对应章节。Superpowers overlay 把计划拆成能够独立测试、值得独立审查的最小交付。
+
+使用 Matt 的 `implement` 时，助手验证并提交改动后再审查，修复单独提交。使用 `implement-spec` 时，主线程跟踪依赖并核实验收结果。每张工单由新的实施者在独立分支和工作树中开发、调试。已就绪的独立工单只有在写入、状态、服务和测试资源互不冲突时才能并行。合并者负责合入。前置工单合入并通过验收、外部依赖解决后，后续工单就能开始，无需等整个 PR 关闭。
 
 Superpowers 计划保留 Files、Interfaces、具体 TDD steps、边界样例、命令、预期结果和必要代码范例；局部实现交给 worker，不要求主线程先写完整实现代码。Worker class 描述工作性质，不等于模型档位。SDD 每个任务或合格批次使用新的实施上下文，并保持实施串行；native 是独立的执行选择。沿用上游 brief、report、diff package 和 ledger 文件；即使提取工具只取得任务段落，交接也必须带上绑定的全局约束和相关接口。NHK 的原子粒度、规划详细度、角色路由、复用与等待规则覆盖冲突的上游默认，但不修改插件。规划字段保留为活跃文本。
 

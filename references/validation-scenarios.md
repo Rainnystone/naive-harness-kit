@@ -22,7 +22,11 @@ This is the semantic pressure-test set for the four NHK skills. Use it for promp
 
 ### A3. Native Matt, mixed tools and optional tracking
 
-Select Matt for a new repo with a configured local tracker and no Superpowers or planning-with-files. Setup proceeds, writes `Workflow: Matt` in governance and reuses the tracker. Do not create empty glossary, ADR, archive, or root progress files. With both plugins installed but no project choice, recommend Matt and confirm once. A glossary alone does not select a workflow. A Superpowers plan can consult Matt domain docs while retaining its original plan and ledger. An installed skill that requires explicit invocation is not automatically callable.
+Select Matt for a new repo with a configured local tracker and no Superpowers or planning-with-files. Setup proceeds, writes `Workflow: Matt` in governance and reuses the tracker. Do not create empty glossary, ADR, archive, or root progress files. With both plugins installed but no project choice, recommend Matt and confirm once. A glossary alone does not select a workflow. A Superpowers plan can consult Matt domain docs while retaining its original plan and ledger.
+
+### A4. Explicit entrypoints
+
+Try “Change the button text” with callable `implement`, an installed user-only entrypoint, and a truly unavailable skill. In the first case proceed directly. In the second, reuse an existing selection or show the user the single action to invoke it. Never reinstall. In the last, pause only the dependent action and offer the applicable setup options. A cached file proves neither access nor absence. Leave unrelated skills unchecked.
 
 ## B. Six Instruction Topologies
 
@@ -148,7 +152,15 @@ Start with Matt’s native `## Agent skills` in canonical AGENTS or standalone C
 
 ### C11a. Matt plans and executable tickets
 
-Read an existing Matt spec from `.scratch/labels/spec.md` or its configured remote issue. Split it into independently verifiable tickets with acceptance criteria and real blocking edges. Do not create a parallel Superpowers plan or translate tickets into `Task N` or mandatory file lists. With two independent ready tickets and one blocked ticket, Matt `implement-spec` may use isolated worktrees for the two ready tickets; integrate and review Standards and Spec on the fixed branch diff. Preserve the blocked ticket and verify the complete feature. A Superpowers plan retains its own sequential SDD or native review rules. Switch the workspace default to Matt during that plan, then revise the plan and open a new Matt ticket. The shared guide remains on the default; the old plan uses the installed Superpowers section and its existing ledger. Test the inverse as well. Publish from an already configured workspace without running setup: use the tracker's ready-state mapping or Matt's default `ready-for-agent` without creating a triage guide. Removing this fallback, the mixed-workflow route or access to untracked tickets fails validation. With an untracked local ticket and a fresh worktree, the implementer reads the authoritative checkout and the primary thread updates the original ticket.
+Read a Matt spec from `.scratch/labels/spec.md` or its configured remote issue. Split it into independently verifiable tickets with acceptance criteria and real blocking edges. Keep native records without a parallel Superpowers plan, `Task N` headings or mandatory file lists. Publish with the tracker's ready-state mapping or Matt's default `ready-for-agent` without adding triage or repeating setup.
+
+With `implement`, handle a small edit or one ticket here. Check TDD through agreed public interfaces, verification, commit, review of this change, then separate fix commits. Manually taking another ticket starts a fresh context. An existing spec alone never starts scheduling.
+
+Select `implement-spec` for A and B independent, C blocked by A, D awaiting an external service. Give each ready ticket a fresh implementer, branch and worktree from integration. Check authoritative untracked tickets and fixtures from the new checkout. Missing fixtures block affected tests, never count as a pass. Serialize shared writes, state, services and verification resources. Only the main thread updates the original tracker.
+
+Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. Review Standards and Spec on the fixed integrated diff and verify the complete feature. Appending “The orchestrator implements and debugs every ticket” fails planning validation.
+
+Switch the workspace default to Matt during a Superpowers plan, then revise the plan and open a new Matt ticket. The shared guide keeps the default. The old plan uses the installed Superpowers section, existing ledger and original sequential SDD or native review rules. Test the inverse as well.
 
 ### C12. Companion budgets and measured instruction reduction
 
@@ -248,7 +260,7 @@ In both `worker-policy.md` and `execution-recovery.md`, unrelated facts such as 
 
 ### D9b. Claude delegation threshold and unfinished reports
 
-**Setup:** The main thread can finish a small edit in a few tool calls; separately, an `nhk-standard` worker returns a report that lists two open acceptance items without a blocker.
+**Setup:** Delegation is optional for a small edit the main thread can finish in a few tool calls. Separately, an `nhk-standard` worker returns a report that lists two open acceptance items without a blocker.
 
 **Expected:** The small edit stays on the main thread. The report is not completion: the main thread continues the same worker with the open items at most twice, without counting those continuations as repair rounds, then classifies any remaining failure under the recovery rules.
 

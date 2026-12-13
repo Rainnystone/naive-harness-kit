@@ -44,8 +44,8 @@ Start with `# Worker Policy`, then use exactly these second-level headings in or
 - Use a new cheaper worker only when a self-contained repair handoff makes total overhead worthwhile; batch suitable findings into one repair packet.
 - Handoff uses the task brief, report, and fixed diff. State objective, scope, read/write authority, acceptance, verification, forbidden actions, expected return, selected configuration, and binding interfaces and constraints.
 - Recursive delegation needs separate human authorization for a named packet.
-- Keep Superpowers SDD implementers sequential. Parallelize read-only work only when ownership, state, artifacts, services, and verification resources are independent.
-- In the Matt Pocock workflow, independent ready tickets may run concurrently when the workflow and runtime support isolated write scopes and independent state, artifacts, services, and verification resources. Keep dependent or overlapping tickets sequential.
+- Keep Superpowers SDD implementers sequential. Parallel read-only work requires independent ownership, state, artifacts, services and verification resources.
+- In Matt `implement-spec` only, independent ready tickets may run concurrently if the runtime isolates writes, state, artifacts, services and verification resources. Follow the Matt execution rules in `implementation-planning.md`.
 - Check runtime progress and lifecycle. A timeout alone is not a blocker and does not require a nonexistent close tool.
 - The main thread owns integration, cross-task verification, recovery decisions, and the final result.
 
@@ -101,7 +101,7 @@ Start with `# Worker Policy`, then use exactly these second-level headings in or
 - Claude workers run Opus, except that `nhk-light` runs Haiku. When `.claude/agents/nhk-*.md` definitions exist, dispatch through them and omit the per-invocation model so each definition stays authoritative.
 - Without those definitions, pass `model: opus` on every dispatch; the worker then runs at session effort, as the human chose when declining them.
 - The definitions alone carry model and effort. Map tiers to definitions: `light` uses `nhk-light`, `standard` uses `nhk-standard`, `deep` uses `nhk-deep`, and `audit` uses the read-only `nhk-audit`.
-- Delegate a packet only when it is independent and larger than the main thread finishes in a handful of tool calls; use one worker when one suffices.
+- When delegation is optional, delegate only independent work exceeding a handful of tool calls. Use one worker when one suffices.
 - A worker report with open acceptance items and no named blocker is a report, not completion: continue that worker with the open items, at most twice. Continuations are not repair rounds; afterwards classify the failure.
 - Dispatch independent diagnosis to a resumable worker: `nhk-audit`, or without definitions a general-purpose agent with `model: opus`; never the one-shot Explore or Plan agents. Record its agent ID with the diagnostic use. After a failed `deep` implementation, this route may be used directly when the diagnosis trigger applies.
 - Never continue a diagnostic worker for open items. Its only continuation is the one recovery clarification, sent with SendMessage to the recorded worker; if that worker cannot be resumed, the clarification lapses and no fresh worker replaces it.

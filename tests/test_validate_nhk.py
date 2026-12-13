@@ -826,6 +826,24 @@ class SourceValidationTests(ValidatorTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(str(limit), result.stdout)
 
+    def test_source_preserves_explicit_matt_skill_selection(self) -> None:
+        for file, rule in (
+            ("welcome-to-nhk/SKILL.md", "Reuse an explicit selection for this work"),
+            ("references/dependency-setup.md", "disable-model-invocation: true"),
+            ("README.md", "`implement`"),
+            ("README_CN.md", "`implement-spec`"),
+        ):
+            with self.subTest(file=file):
+                root = self.make_source_fixture()
+                path = root / file
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(rule, text)
+                path.write_text(text.replace(rule, "reinstall"), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(file, result.stdout)
+                self.assertIn(rule, result.stdout)
+
     def test_planning_template_requires_final_contract(self) -> None:
         for token in (*PLANNING_GUIDE_HEADINGS, "80 lines"):
             with self.subTest(token=token):
@@ -1834,7 +1852,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_matt_planning_guide_uses_native_artifacts_and_allows_other_skill_references(self) -> None:
         text = planning_guide_text(workflow="Matt")
-        for token in ("`to-spec`", "`to-tickets`", "`implement-spec`", "`code-review`", "isolated worktrees"):
+        for token in ("`to-spec`", "`to-tickets`", "`implement`", "`implement-spec`", "`code-review`", "isolated worktrees"):
             self.assertIn(token, text)
         for token in ("Superpowers", "Task N", "**Files:**", "concrete TDD steps", "**Worker class:**"):
             self.assertNotIn(token, text)
@@ -1848,6 +1866,30 @@ class FinalValidationTests(ValidatorTestCase):
                          "--kind", "planning-guide")
         self.assertEqual(result.returncode, 1, result.stdout)
 
+    def test_matt_spec_cannot_route_all_ticket_work_to_the_orchestrator(self) -> None:
+        guide = planning_guide_text(workflow="Matt")
+        for extra in (
+            "The orchestrator implements and debugs every ticket.",
+            "In `implement-spec`, the main thread must debug each Matt ticket.",
+            "Have the main agent implement all tickets itself.",
+            "The coordinator handles implementation and debugging for every ticket.",
+        ):
+            with self.subTest(extra=extra):
+                result = run_cli("--final", self.write_final(guide + "\n" + extra),
+                                 "--kind", "planning-guide")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("orchestration", result.stdout)
+
+        for fact in (
+            "With `implement`, the main thread may implement one named ticket.",
+            "The report orchestrator implements the export interface.",
+            "The main thread verifies every ticket after the implementer debugs it.",
+        ):
+            with self.subTest(fact=fact):
+                result = run_cli("--final", self.write_final(guide + "\n" + fact),
+                                 "--kind", "planning-guide")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_matt_planning_guide_requires_active_workflow_and_native_contract(self) -> None:
         text = planning_guide_text(workflow="Matt")
         for original, replacement, diagnostic in (
@@ -1856,6 +1898,19 @@ class FinalValidationTests(ValidatorTestCase):
             ("Workflow: Matt", "Workflow: Superpowers", "Workflow Compatibility"),
             ("vertical slice", "component", "Plan Layers"),
             ("observable acceptance criteria", "completion", "Task Contract"),
+            ("current session", "a separate worktree", "Dependencies and Execution"),
+            ("agreed public interfaces", "private helpers", "Dependencies and Execution"),
+            ("commit before review", "commit after review", "Dependencies and Execution"),
+            ("fresh context per ticket", "shared conversation", "Dependencies and Execution"),
+            ("user selects `implement-spec`", "a spec exists", "Dependencies and Execution"),
+            ("required fixtures", "committed fixtures only", "Dependencies and Execution"),
+            ("fresh implementer", "shared implementer", "Dependencies and Execution"),
+            ("including debugging", "except debugging", "Dependencies and Execution"),
+            ("merger subagent", "main thread", "Dependencies and Execution"),
+            ("merged and passed acceptance", "been reported done", "Dependencies and Execution"),
+            ("external dependencies are resolved", "external dependencies are listed", "Dependencies and Execution"),
+            ("verification resources", "folder names", "Dependencies and Execution"),
+            ("Only the main thread updates it", "Every worker updates it", "Dependencies and Execution"),
             ("isolated worktrees", "one shared checkout", "Dependencies and Execution"),
             ("configured ready-state mapping", "call setup", "Workflow Compatibility"),
             ("including untracked files", "only committed files", "Dependencies and Execution"),
@@ -2153,6 +2208,16 @@ class FinalValidationTests(ValidatorTestCase):
                 "independent ready tickets may run concurrently",
                 "all tickets may run concurrently",
                 "Dispatch Contract",
+            ),
+            (
+                "In Matt `implement-spec` only",
+                "In either Matt mode",
+                "Dispatch Contract",
+            ),
+            (
+                "When delegation is optional",
+                "Even when the workflow requires delegation",
+                "Claude Routing",
             ),
             (
                 "independent read-only Standards and Spec reviewers in parallel",

@@ -66,6 +66,8 @@ SKILL_WORKFLOW_CONTRACTS = {
     "welcome-to-nhk": (
         "A glossary by itself does not identify the workflow.",
         "Check only capabilities required by the selected route and workstream.",
+        "Reuse an explicit selection for this work",
+        "Never reinstall for this reason.",
         "one workflow owns implementation and task tracking",
     ),
     "nhk-bootstrap": (
@@ -674,13 +676,11 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                        'constraints.',
                        'Recursive delegation needs separate human authorization for a named '
                        'packet.',
-                       'Keep Superpowers SDD implementers sequential. Parallelize read-only work '
-                       'only when ownership, state, artifacts, services, and verification '
-                       'resources are independent.',
-                       'In the Matt Pocock workflow, independent ready tickets may run concurrently '
-                       'when the workflow and runtime support isolated write scopes and independent '
-                       'state, artifacts, services, and verification resources. Keep dependent or '
-                       'overlapping tickets sequential.',
+                       'Keep Superpowers SDD implementers sequential. Parallel read-only work '
+                       'requires independent ownership, state, artifacts, services and verification resources.',
+                       'In Matt `implement-spec` only, independent ready tickets may run concurrently '
+                       'if the runtime isolates writes, state, artifacts, services and verification resources. '
+                       'Follow the Matt execution rules in `implementation-planning.md`.',
                        'Check runtime progress and lifecycle. A timeout alone is not a blocker and '
                        'does not require a nonexistent close tool.',
                        'The main thread owns integration, cross-task verification, recovery '
@@ -782,8 +782,8 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                     'The definitions alone carry model and effort. Map tiers to definitions: '
                     '`light` uses `nhk-light`, `standard` uses `nhk-standard`, `deep` uses '
                     '`nhk-deep`, and `audit` uses the read-only `nhk-audit`.',
-                    'Delegate a packet only when it is independent and larger than the main thread '
-                    'finishes in a handful of tool calls; use one worker when one suffices.',
+                    'When delegation is optional, delegate only independent work exceeding a handful '
+                    'of tool calls. Use one worker when one suffices.',
                     'A worker report with open acceptance items and no named blocker is a report, '
                     'not completion: continue that worker with the open items, at most twice. '
                     'Continuations are not repair rounds; afterwards classify the failure.',
@@ -866,9 +866,8 @@ PLANNING_ATOMIC_DECLARATIONS = {'Workflow Compatibility': ['The installed or exp
 MATT_PLANNING_DECLARATIONS = {
     "Workflow Compatibility": (
         PLANNING_PRIMARY_WORKFLOW,
-        "Use `to-spec` for the shared spec and `to-tickets` for implementation tickets in Matt's "
-        "configured tracker. Use native blocking edges where available or one Markdown file per "
-        "ticket with the local tracker.",
+        "When planning a spec, use `to-spec` and `to-tickets` in Matt's configured tracker. "
+        "Use native blocking edges where available or one Markdown file per local ticket.",
         "Without triage, pass the configured ready-state mapping or Matt's default `ready-for-agent` to the publishing skill.",
     ),
     "Plan Layers": (
@@ -878,18 +877,31 @@ MATT_PLANNING_DECLARATIONS = {
     ),
     "Task Contract": (
         "State end-to-end behavior, observable acceptance criteria, and blocking edges on each "
-        "ticket. Carry binding constraints and decisions through pointers to the spec and ticket.",
+        "ticket. Link to shared decisions.",
     ),
     "Dependencies and Execution": (
-        "For a local tracker, give each helper read access to the spec and ticket in their authoritative "
-        "checkout, including untracked files. The primary thread owns tracker updates.",
-        "Give `implement-spec` the spec and ticket references. Use separate branches and isolated "
-        "worktrees, one of each per ticket. Independent tickets with resolved blockers may run "
-        "concurrently when write boundaries are safe. Use Matt's `tdd` for each ticket, then merge "
-        "its result into the integration branch before unblocking dependent tickets.",
-        "Keep ticket state in the configured tracker and link to it from NHK workstream records. "
-        "Apply `worker-policy.md` for dispatch and review choices and `execution-recovery.md` "
-        "when its triggers fire.",
+        "With `implement`, handle a small change or named ticket in the current session. "
+        "For manual ticket sequences, start a fresh context per ticket.",
+        "Use `tdd` at agreed public interfaces. For `implement`, verify and commit before review. "
+        "Run `code-review` on this change and commit fixes separately.",
+        "Keep ticket state in the configured tracker and link to it from NHK records. "
+        "Only the main thread updates it.",
+        "Apply `worker-policy.md` for dispatch and review, `execution-recovery.md` only on its triggers.",
+        "Schedule the whole spec only when the user selects `implement-spec`.",
+        "The main thread checks tracker dependencies. Verify prerequisites have merged and passed "
+        "acceptance on the integration branch and external dependencies are resolved. "
+        "An open PR alone never blocks downstream work.",
+        "Confirm each worker can read the authoritative spec, ticket and required fixtures, "
+        "including untracked files. Give pointers, goal, interfaces, write limits, constraints, "
+        "test commands and expected evidence.",
+        "Assign each ready ticket to a fresh implementer subagent in a new context. "
+        "Use separate branches and isolated worktrees based on the integration branch.",
+        "Run independent ready tickets concurrently only with isolated writes, state, artifacts, "
+        "services and verification resources.",
+        "Implementers use `tdd` directly and own all hands-on work, including debugging. "
+        "Merge the integration tip into each ticket branch before reporting changes and test results.",
+        "A merger subagent merges each result into the integration branch. The main thread verifies "
+        "integration and acceptance, then rechecks readiness.",
     ),
     "Wide Changes": (
         "For a wide refactor that cannot land green as vertical slices, expand, migrate in "
@@ -898,7 +910,7 @@ MATT_PLANNING_DECLARATIONS = {
     ),
     "Plan Review": (
         "Check spec coverage, slice size, acceptance criteria, and blocking edges before execution. "
-        "Run Matt's `code-review` on the integration branch for Standards and Spec, then verify "
+        "For `implement-spec`, run Matt's `code-review` on the integration branch for Standards and Spec, then verify "
         "integrated acceptance before closing tickets.",
     ),
 }
@@ -1061,6 +1073,11 @@ def validate_planning_contract(
         validate_declared_clauses(
             sections, MATT_PLANNING_DECLARATIONS, label, issues,
             r"\b(?:run|require|use) Superpowers SDD for (?:each|every|all) (?:Matt )?tickets?\b"
+            r"|\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
+            r"(?:(?:must|should|may|can|will|directly|itself|personally) )*"
+            r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
+            r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? "
+            r"(?:for )?(?:every|each|all) (?:Matt )?tickets?\b"
             r"|\b(?:track|record|maintain) (?:progress|state) (?:separately )?in both ledgers\b",
         )
         return
@@ -1832,6 +1849,8 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         require_text(chinese, name, "README_CN.md", issues)
 
     for label, content in (("README.md", english), ("README_CN.md", chinese)):
+        for entrypoint in ("`implement`", "`implement-spec`"):
+            require_text(content, entrypoint, label, issues)
         for token in ("Workflow: Matt", "Workflow: Superpowers", "docs/agents/issue-tracker.md",
                       "GLOSSARY.md", ".scratch/<feature>/spec.md", "Astra xhigh"):
             require_text(content, token, label, issues)
@@ -2109,6 +2128,12 @@ def validate_source(root: Path) -> list[str]:
             issues.append(f"references/{name}: missing required controlled reference")
     for skill in SKILLS:
         validate_skill(root, skill, issues)
+
+    setup_path = "references/dependency-setup.md"
+    setup = read_text(root / setup_path, issues, setup_path)
+    if setup is not None:
+        for token in ("disable-model-invocation: true", "Honor an existing selection.", "Skip installation."):
+            require_text(setup, token, setup_path, issues)
 
     parsed: dict[str, list[MarkerBlock]] = {}
     texts: dict[str, str] = {}
