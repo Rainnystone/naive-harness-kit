@@ -429,6 +429,28 @@ class SourceValidationTests(ValidatorTestCase):
             return (ROOT / "references" / "worker-policy-template.md").read_text(encoding="utf-8")
         return worker_policy_text()
 
+    def test_worker_acceptance_is_required_in_common_dispatch(self) -> None:
+        rule = (
+            "- Verify worker reports against the request, actual changes and test results. "
+            "Finish omitted work through the selected workflow."
+        )
+        for source in (False, True):
+            content = self.worker_policy_input(source)
+            heading = "### Codex Routing" if source else "## Codex Routing"
+            missing = content.replace(rule, "")
+            for case, broken in (
+                ("missing", missing),
+                ("Codex only", missing.replace(heading, f"{heading}\n\n{rule}")),
+                ("uncounted fix", content.replace(
+                    "Count fixes after failed tests as repair rounds.", "Retry failed tests indefinitely.",
+                )),
+                ("missing stop", content.replace(" and user stop requests.", ".")),
+            ):
+                with self.subTest(source=source, case=case):
+                    result = self.check_worker_policy(broken, source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Dispatch Contract", result.stdout)
+
     def test_worker_policy_rejects_parallel_sdd_and_globally_serial_implementation(self) -> None:
         for source in (False, True):
             content = self.worker_policy_input(source)
@@ -749,6 +771,26 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("shared verbatim", result.stdout.lower())
 
+    def test_matching_templates_require_active_completion_rule(self) -> None:
+        rule = (
+            "During authorized implementation, resolve uncertainty, finish unblocked "
+            "work through verification, and report specific blockers."
+        )
+        for replacement in (
+            "During authorized implementation, resolve engineering uncertainty and "
+            "take the next in-scope action through verification.",
+            f"<!-- {rule} -->",
+        ):
+            with self.subTest(replacement=replacement):
+                root = self.make_source_fixture()
+                for name in ("AGENTS-template.md", "CLAUDE-template.md"):
+                    path = root / "references" / name
+                    text = path.read_text(encoding="utf-8")
+                    path.write_text(text.replace(rule, replacement), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("Blockers and Human Approval", result.stdout)
+
     def test_instruction_templates_require_all_conditional_companion_routes(self) -> None:
         cases = (
             (
@@ -948,6 +990,7 @@ class SourceValidationTests(ValidatorTestCase):
     def test_review_source_human_routing_exception_records(self) -> None:
         for heading, record, expected in (
             ("### Codex Routing", human_routing_exception(), 0),
+            ("### Codex Routing", human_routing_exception(role="initial-task-review", preset="GPT-6.2 Sol xhigh"), 0),
             ("### Dispatch Contract", human_routing_exception(), 1),
             ("## Template Contract", human_routing_exception(), 1),
             ("## Final Check", human_routing_exception(), 1),
@@ -959,6 +1002,15 @@ class SourceValidationTests(ValidatorTestCase):
             path.write_text(path.read_text().replace(heading, heading + "\n" + record, 1))
             result = run_cli("--root", root)
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def test_initial_review_exception_needs_a_standard_or_deep_preset(self) -> None:
+        record = human_routing_exception(role="initial-task-review", preset="GPT-6.1 Terra xhigh")
+        root = self.make_source_fixture()
+        path = root / "references" / "worker-policy-template.md"
+        path.write_text(path.read_text().replace("### Codex Routing", "### Codex Routing\n" + record, 1))
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("initial-task-review requires a preset from standard or deep", result.stdout)
 
     def test_review_source_literal_record_data_is_not_policy(self) -> None:
         for record, adjacent, drift, expected in literal_routing_record_cases():
@@ -1405,7 +1457,9 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
             "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
-            "its role remains permitted for that tier",
+            "its role and preset still match an originally approved ordinary tier",
+            "Never transfer approval across tiers or presets",
+            "retain the evidence and suspend only the affected exception",
         ):
             with self.subTest(phrase=phrase):
                 root = self.make_source_fixture()
@@ -1423,7 +1477,7 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 "Reconcile atomic task sizing, planning detail",
                 "Preserve completed and in-flight task identities and progress",
                 "without resetting acceptance-gap counts",
-                "Follow the worker-policy template migration contract for legacy module-role records",
+                "Follow the worker-policy template migration contract for legacy module-role records and tier changes",
             ):
                 with self.subTest(skill=skill, required=required):
                     root = self.make_source_fixture()
@@ -1645,8 +1699,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_authorized_implementation_cannot_end_on_routine_uncertainty(self) -> None:
         base = assemble_standalone(ROOT / "references/AGENTS-template.md", "simple")
-        damaged = base.replace("resolve engineering uncertainty and take the next in-scope action",
-                               "ask the user about each engineering decision before proceeding")
+        damaged = base.replace("resolve uncertainty", "ask the user about each engineering decision")
         self.assertNotEqual(base, damaged)
         result = run_cli("--final", self.write_final(damaged), "--kind", "agents", "--mode", "standalone")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -2245,8 +2298,13 @@ class FinalValidationTests(ValidatorTestCase):
                 "Capability Tiers",
             ),
             (
-                "Initial reviews still exclude the `light` preset.",
-                "Initial reviews may use any preset.",
+                "Initial reviews exclude the `light` tier.",
+                "Initial reviews may use any tier.",
+                "Codex Routing",
+            ),
+            (
+                "listed for that tier and approved for this target, scope, role, and tier",
+                "listed for any tier and approved for this target, scope, and role",
                 "Codex Routing",
             ),
             (

@@ -364,7 +364,7 @@ GOVERNANCE_ROLE_PATH_RES = (
 INSTRUCTION_BEHAVIOR = {
     "Execution Rules": ("Choose the simplest maintainable solution that meets acceptance without introducing avoidable technical debt.",),
     "Blockers and Human Approval": (
-        "During authorized implementation, resolve engineering uncertainty and take the next in-scope action through verification.",
+        "During authorized implementation, resolve uncertainty, finish unblocked work through verification, and report specific blockers.",
     ),
     "Git and Delivery": ("Lead with the outcome in the user’s language. Use plain words for verified results and decisions they must make.",),
 }
@@ -684,7 +684,11 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                        'Check runtime progress and lifecycle. A timeout alone is not a blocker and '
                        'does not require a nonexistent close tool.',
                        'The main thread owns integration, cross-task verification, recovery '
-                       'decisions, and the final result.'],
+                       'decisions, and the final result.',
+                       'Verify worker reports against the request, actual changes and test results. '
+                       'Finish omitted work through the selected workflow.',
+                       'Count fixes after failed tests as repair rounds. Respect approval gates, '
+                       'recovery limits and user stop requests.'],
  'Review Gates': ['In SDD, every atomic task or qualifying mechanical batch gets one independent '
                   'read-only reviewer with separate spec-compliance and task-quality verdicts. '
                   'Both must pass; self-review is not a substitute.',
@@ -764,15 +768,12 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                    'repository-relative path without wildcards or traversal. Role is '
                    '`task-implementation`, `initial-task-review`, `local-fix`, or '
                    '`scoped-re-review`.',
-                   'Apply the recorded `light`, `standard`, or `deep` preset only when target, '
-                   'scope, and role match the confirmed decision; all other work keeps the normal '
-                   'rules. Never turn a record into a project or session default.',
-                   'Confirm the existing human decision from its Markdown-file-and-anchor or '
-                   'HTTPS-and-fragment approval reference; never invent consent. Static validation '
-                   'checks structure, not approval authenticity.',
-                   'Records change only that preset choice, not worker class, review gates, '
-                   'budgets, the `audit` tier, or recursion. Initial reviews still exclude '
-                   'the `light` preset.'],
+                   "Choose the task's permitted tier first. Initial reviews exclude the `light` tier. "
+                   'Exceptions apply only to `light`, `standard`, or `deep`.',
+                   'Verify the original decision at its Markdown anchor or HTTPS fragment. Apply the preset '
+                   'only if listed for that tier and approved for this target, scope, role, and tier.',
+                   'Only the matched preset changes. Preserve worker class, review gates, budgets, '
+                   'read-only `audit`, and recursion limits. Never make an exception a project or session default.'],
  'Claude Routing': ['Claude workers run Opus, except that `nhk-light` runs Haiku. When '
                     '`.claude/agents/nhk-*.md` definitions '
                     'exist, dispatch through them and omit the per-invocation model so each '
@@ -1108,8 +1109,11 @@ def without_valid_codex_catalogs(codex: str) -> str:
 ROUTING_EXCEPTION_PREFIX = "- Human routing exception:"
 ROUTING_EXCEPTION_MARKER_RE = re.compile(r"^\s*-\s+Human routing exception\b", re.IGNORECASE)
 ROUTING_EXCEPTION_FIELDS = {"target", "scope", "role", "preset", "approval"}
-ROUTING_EXCEPTION_ROLES = {
-    "task-implementation", "initial-task-review", "local-fix", "scoped-re-review",
+ROUTING_EXCEPTION_TIERS = {
+    "task-implementation": CODEX_EXCEPTION_TIERS,
+    "initial-task-review": ("standard", "deep"),
+    "local-fix": CODEX_EXCEPTION_TIERS,
+    "scoped-re-review": CODEX_EXCEPTION_TIERS,
 }
 
 
@@ -1152,7 +1156,6 @@ def without_routing_exceptions(
 ) -> dict[str, str]:
     cleaned: dict[str, str] = {}
     seen: set[tuple[str, str, str]] = set()
-    ordinary_presets = {CODEX_TIER_PRESETS[tier] for tier in CODEX_EXCEPTION_TIERS}
     for heading, body in sections.items():
         retained: list[str] = []
         for line in body.splitlines():
@@ -1180,12 +1183,12 @@ def without_routing_exceptions(
                     reason = "requires a named target, not a blanket or current-context target"
                 elif not concrete_relative_path(record["scope"]):
                     reason = "requires a non-root repository-relative scope without traversal or wildcards"
-                elif record["role"] not in ROUTING_EXCEPTION_ROLES:
+                elif record["role"] not in ROUTING_EXCEPTION_TIERS:
                     reason = "must name one ordinary implementation or review role; it cannot authorize recursion"
-                elif record["preset"] not in ordinary_presets:
-                    reason = "may choose only a `light`, `standard`, or `deep` preset, never consultation or Ultra permissions"
-                elif record["role"] == "initial-task-review" and record["preset"] == CODEX_TIER_PRESETS["light"]:
-                    reason = "does not authorize `light` initial reviews"
+                elif not any(record["preset"] == CODEX_TIER_PRESETS[tier]
+                             for tier in ROUTING_EXCEPTION_TIERS[record["role"]]):
+                    allowed = " or ".join(ROUTING_EXCEPTION_TIERS[record["role"]])
+                    reason = f"{record['role']} requires a preset from {allowed}"
                 elif not approval_reference(record["approval"]):
                     reason = "requires a specific Markdown-file anchor or HTTPS fragment approval reference"
                 else:
@@ -1683,8 +1686,9 @@ def validate_shared_templates(
             issues.append(f"templates: shared worker contract is missing {token!r}")
 
     validate_wait_contract(agents, "templates: shared worker contract", issues)
+    active_sections = second_level_sections("\n".join(agents.values()))
     for heading, clauses in INSTRUCTION_BEHAVIOR.items():
-        require_section_text(agents, heading, clauses, "shared instruction template", issues)
+        require_section_text(active_sections, heading, clauses, "shared instruction template", issues)
 
     for template_name, blocks in (
         ("AGENTS-template.md", agents),
@@ -1778,7 +1782,7 @@ def validate_skill(root: Path, name: str, issues: list[str]) -> None:
             "Reconcile atomic task sizing, planning detail",
             "Preserve completed and in-flight task identities and progress",
             "without resetting acceptance-gap counts",
-            "Follow the worker-policy template migration contract for legacy module-role records",
+            "Follow the worker-policy template migration contract for legacy module-role records and tier changes",
         ):
             if token not in text:
                 issues.append(f"{name}/SKILL.md: atomic migration is missing {token!r}")
@@ -2220,7 +2224,9 @@ def validate_source(root: Path) -> list[str]:
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
             "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
-            "its role remains permitted for that tier",
+            "its role and preset still match an originally approved ordinary tier",
+            "Never transfer approval across tiers or presets",
+            "retain the evidence and suspend only the affected exception",
         ):
             require_text(worker_template, token, "worker-policy-template.md", issues)
 
