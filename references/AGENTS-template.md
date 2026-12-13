@@ -79,7 +79,7 @@ Include only a real safety boundary that cannot fit in Project Map. Route task-s
 
 - Exhaust safe, in-scope checks before declaring a blocker.
 - Ask before changing an unauthorized public contract, persistence meaning, data model, user workflow, or architecture boundary.
-- During authorized implementation, resolve engineering uncertainty and take the next in-scope action through verification.
+- During authorized implementation, resolve uncertainty, finish unblocked work through verification, and report specific blockers.
 [[FINAL_VERBATIM:END]]
 
 [[FINAL_ADAPT:BEGIN]]

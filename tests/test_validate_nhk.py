@@ -429,6 +429,28 @@ class SourceValidationTests(ValidatorTestCase):
             return (ROOT / "references" / "worker-policy-template.md").read_text(encoding="utf-8")
         return worker_policy_text()
 
+    def test_worker_acceptance_is_required_in_common_dispatch(self) -> None:
+        rule = (
+            "- Verify worker reports against the request, actual changes and test results. "
+            "Finish omitted work through the selected workflow."
+        )
+        for source in (False, True):
+            content = self.worker_policy_input(source)
+            heading = "### Codex Routing" if source else "## Codex Routing"
+            missing = content.replace(rule, "")
+            for case, broken in (
+                ("missing", missing),
+                ("Codex only", missing.replace(heading, f"{heading}\n\n{rule}")),
+                ("uncounted fix", content.replace(
+                    "Count fixes after failed tests as repair rounds.", "Retry failed tests indefinitely.",
+                )),
+                ("missing stop", content.replace(" and user stop requests.", ".")),
+            ):
+                with self.subTest(source=source, case=case):
+                    result = self.check_worker_policy(broken, source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Dispatch Contract", result.stdout)
+
     def test_worker_policy_rejects_parallel_sdd_and_globally_serial_implementation(self) -> None:
         for source in (False, True):
             content = self.worker_policy_input(source)
@@ -775,6 +797,26 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("shared verbatim", result.stdout.lower())
 
+    def test_matching_templates_require_active_completion_rule(self) -> None:
+        rule = (
+            "During authorized implementation, resolve uncertainty, finish unblocked "
+            "work through verification, and report specific blockers."
+        )
+        for replacement in (
+            "During authorized implementation, resolve engineering uncertainty and "
+            "take the next in-scope action through verification.",
+            f"<!-- {rule} -->",
+        ):
+            with self.subTest(replacement=replacement):
+                root = self.make_source_fixture()
+                for name in ("AGENTS-template.md", "CLAUDE-template.md"):
+                    path = root / "references" / name
+                    text = path.read_text(encoding="utf-8")
+                    path.write_text(text.replace(rule, replacement), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("Blockers and Human Approval", result.stdout)
+
     def test_instruction_templates_require_all_conditional_companion_routes(self) -> None:
         cases = (
             (
@@ -851,6 +893,24 @@ class SourceValidationTests(ValidatorTestCase):
                 result = run_cli("--root", root)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(str(limit), result.stdout)
+
+    def test_source_preserves_explicit_matt_skill_selection(self) -> None:
+        for file, rule in (
+            ("welcome-to-nhk/SKILL.md", "Reuse an explicit selection for this work"),
+            ("references/dependency-setup.md", "disable-model-invocation: true"),
+            ("README.md", "`implement`"),
+            ("README_CN.md", "`implement-spec`"),
+        ):
+            with self.subTest(file=file):
+                root = self.make_source_fixture()
+                path = root / file
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(rule, text)
+                path.write_text(text.replace(rule, "reinstall"), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(file, result.stdout)
+                self.assertIn(rule, result.stdout)
 
     def test_planning_template_requires_final_contract(self) -> None:
         for token in (*PLANNING_GUIDE_HEADINGS, "80 lines"):
@@ -1721,8 +1781,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_authorized_implementation_cannot_end_on_routine_uncertainty(self) -> None:
         base = assemble_standalone(ROOT / "references/AGENTS-template.md", "simple")
-        damaged = base.replace("resolve engineering uncertainty and take the next in-scope action",
-                               "ask the user about each engineering decision before proceeding")
+        damaged = base.replace("resolve uncertainty", "ask the user about each engineering decision")
         self.assertNotEqual(base, damaged)
         result = run_cli("--final", self.write_final(damaged), "--kind", "agents", "--mode", "standalone")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -1928,7 +1987,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_matt_planning_guide_uses_native_artifacts_and_allows_other_skill_references(self) -> None:
         text = planning_guide_text(workflow="Matt")
-        for token in ("`to-spec`", "`to-tickets`", "`implement-spec`", "`code-review`", "isolated worktrees"):
+        for token in ("`to-spec`", "`to-tickets`", "`implement`", "`implement-spec`", "`code-review`", "isolated worktrees"):
             self.assertIn(token, text)
         for token in ("Superpowers", "Task N", "**Files:**", "concrete TDD steps", "**Worker class:**"):
             self.assertNotIn(token, text)
@@ -1942,6 +2001,30 @@ class FinalValidationTests(ValidatorTestCase):
                          "--kind", "planning-guide")
         self.assertEqual(result.returncode, 1, result.stdout)
 
+    def test_matt_spec_cannot_route_all_ticket_work_to_the_orchestrator(self) -> None:
+        guide = planning_guide_text(workflow="Matt")
+        for extra in (
+            "The orchestrator implements and debugs every ticket.",
+            "In `implement-spec`, the main thread must debug each Matt ticket.",
+            "Have the main agent implement all tickets itself.",
+            "The coordinator handles implementation and debugging for every ticket.",
+        ):
+            with self.subTest(extra=extra):
+                result = run_cli("--final", self.write_final(guide + "\n" + extra),
+                                 "--kind", "planning-guide")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("orchestration", result.stdout)
+
+        for fact in (
+            "With `implement`, the main thread may implement one named ticket.",
+            "The report orchestrator implements the export interface.",
+            "The main thread verifies every ticket after the implementer debugs it.",
+        ):
+            with self.subTest(fact=fact):
+                result = run_cli("--final", self.write_final(guide + "\n" + fact),
+                                 "--kind", "planning-guide")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_matt_planning_guide_requires_active_workflow_and_native_contract(self) -> None:
         text = planning_guide_text(workflow="Matt")
         for original, replacement, diagnostic in (
@@ -1950,6 +2033,19 @@ class FinalValidationTests(ValidatorTestCase):
             ("Workflow: Matt", "Workflow: Superpowers", "Workflow Compatibility"),
             ("vertical slice", "component", "Plan Layers"),
             ("observable acceptance criteria", "completion", "Task Contract"),
+            ("current session", "a separate worktree", "Dependencies and Execution"),
+            ("agreed public interfaces", "private helpers", "Dependencies and Execution"),
+            ("commit before review", "commit after review", "Dependencies and Execution"),
+            ("fresh context per ticket", "shared conversation", "Dependencies and Execution"),
+            ("user selects `implement-spec`", "a spec exists", "Dependencies and Execution"),
+            ("required fixtures", "committed fixtures only", "Dependencies and Execution"),
+            ("fresh implementer", "shared implementer", "Dependencies and Execution"),
+            ("including debugging", "except debugging", "Dependencies and Execution"),
+            ("merger subagent", "main thread", "Dependencies and Execution"),
+            ("merged and passed acceptance", "been reported done", "Dependencies and Execution"),
+            ("external dependencies are resolved", "external dependencies are listed", "Dependencies and Execution"),
+            ("verification resources", "folder names", "Dependencies and Execution"),
+            ("Only the main thread updates it", "Every worker updates it", "Dependencies and Execution"),
             ("isolated worktrees", "one shared checkout", "Dependencies and Execution"),
             ("configured ready-state mapping", "call setup", "Workflow Compatibility"),
             ("including untracked files", "only committed files", "Dependencies and Execution"),
@@ -2253,6 +2349,16 @@ class FinalValidationTests(ValidatorTestCase):
                 "independent ready tickets may run concurrently",
                 "all tickets may run concurrently",
                 "Dispatch Contract",
+            ),
+            (
+                "In Matt `implement-spec` only",
+                "In either Matt mode",
+                "Dispatch Contract",
+            ),
+            (
+                "When delegation is optional",
+                "Even when the workflow requires delegation",
+                "Claude Routing",
             ),
             (
                 "independent read-only Standards and Spec reviewers in parallel",

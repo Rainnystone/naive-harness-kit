@@ -18,7 +18,11 @@ Use this reference when the current NHK route or workstream needs a workflow cap
 | File-based workstream tracking | `planning-with-files` only when the authoritative plan or tracker cannot meet a genuine tracking or recovery need. Keep one authoritative task state. |
 | NHK-only documentation repair or archive retrieval | The tools needed to inspect and update local artifacts. Require read-only tracker access when identity or completion evidence is missing locally. A confirmed remote link may be recorded with an explicit remote access limit. |
 
-A visible skill is ready when the harness can invoke it in this session. A discovered install, cached skill file, or documented upstream link can help locate it. Confirm invocation through the harness or its supported explicit installed-skill entrypoint.
+Verify the actual session entrypoint. A cached file or upstream link is only a clue.
+
+- **Callable.** Use it for the requested action.
+- **Installed, user selection required.** Matt’s `implement` and `implement-spec` can declare `disable-model-invocation: true`. Honor an existing selection. Otherwise recommend the matching entrypoint and show how to select it once. Skip installation.
+- **Unavailable.** If the session lacks a usable entrypoint, offer the applicable options below. Continue independent work.
 
 ## Decision Modes
 

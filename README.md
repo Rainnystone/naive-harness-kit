@@ -43,7 +43,9 @@ Replace `<skills-root>` with your agent's real skills folder (for Claude Code, u
 
 **3. Refresh the agent session** and check that all four skills are discoverable.
 
-**4. Open your project and start with `welcome-to-nhk`.** It looks around and hands you to the right next step. That is genuinely the whole routine.
+**4. Open your project and start with `welcome-to-nhk`.** It checks the project and guides you through any setup.
+
+Once you're ready, try “Change the ‘Download’ button to say ‘Export CSV’ and check that the file still downloads.” If the agent can't reach the download service, it still checks the new label and tells you why it couldn't verify the download.
 
 <details>
 <summary>Optional: double-check the install with Python</summary>
@@ -105,6 +107,8 @@ Every choice in NHK follows from a few plain observations about how coding agent
 - **Beginner-sized on purpose.** A small fixed foundation and one routing table are enough for the projects NHK is aimed at. More structure would mostly mean more to keep in sync.
 
 ## Choosing and combining workflows
+
+For Matt, say “Change the button text” or “Do ticket 4.” With `implement`, the agent can finish that change in this conversation. Choose `implement-spec` for “Finish the entire export spec.” Each ticket gets its own implementer and workspace. If an installed skill needs your selection, NHK shows you how to select it once. There’s no need to reinstall.
 
 - **Matt.** Run Matt’s project setup when its tracker or domain configuration is missing. It maintains an `## Agent skills` navigation section in the canonical instruction file. In an `AGENTS.md` + thin `CLAUDE.md` workspace, keep that section only in AGENTS. It points to `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` when triage is configured. A local tracker uses `.scratch/<feature>/spec.md` and one file per ticket under `issues/`. A remote tracker keeps native IDs, discussions and dependency links.
 - **Superpowers.** Its spec, implementation plan and execution ledger own the workstream. A team can also use Matt’s `GLOSSARY.md`, `GLOSSARY-MAP.md` or ADRs for shared language and decisions. These are durable knowledge, created as terms or decisions emerge. Inspect legacy `CONTEXT.md` before treating it as an old glossary.
@@ -178,7 +182,9 @@ Astra max is reserved for a single read-only consultation on a consequential que
 
 **Decisions you already made.** If you approved a model for one task, NHK checks that decision before reusing it. If you approved Sol only for `deep`, NHK pauses that exception and asks you before changing the tier or model. You don’t need to rewrite your approvals. The [worker policy template](references/worker-policy-template.md) keeps one JSON entry in `worker-policy.md` with the target, path scope, role, preset, and approval reference. The optional validator checks the format and whether the role and preset share an ordinary tier. Bootstrap, upkeep, and dispatch verify the original approval. Review gates, budgets, read-only access, and delegation limits still apply.
 
-**Planning.** `implementation-planning.md` describes the project default. An active workstream under the other workflow uses its original records and the matching section of the installed planning template. The Superpowers overlay uses the smallest independently testable deliveries worth their own review. Matt creates verifiable vertical slices with acceptance criteria and blocking edges in its tracker. `implement-spec` can run independent ready tickets in isolated worktrees, then integrate and review the branch against Standards and Spec. An in-flight plan keeps its original workflow after a default change.
+**Planning.** `implementation-planning.md` describes the project default. An active workstream under the other workflow uses its original records and the matching section of the installed planning template. The Superpowers overlay uses the smallest independently testable deliveries worth their own review.
+
+With Matt’s `implement`, the agent verifies and commits the change before review, then commits fixes separately. With `implement-spec`, the main agent tracks dependencies and checks acceptance. A fresh implementer builds and debugs each ticket in its own branch and worktree. Independent ready tickets can run together if they share no writes, state, services or test resources. A separate agent merges the results. Dependent tickets can start once prerequisites are integrated and verified and external dependencies are resolved, even while the pull request is open.
 
 Superpowers plans preserve Files, Interfaces, concrete TDD steps, boundary examples, commands, expected results, and necessary code examples; the worker supplies local implementation rather than transcribing a mandatory complete code listing. Worker class describes the work, not its model. SDD starts a fresh implementer context for each task or qualifying batch and keeps implementation sequential; native execution remains a separate choice. Use upstream brief, report, diff package, and ledger files, carrying binding global constraints and relevant interfaces even when a helper extracts only the task section. NHK atomic sizing, planning detail, role routing, reuse, and timing override conflicting generic defaults without patching the plugin. Planning fields remain active text.
 
