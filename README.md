@@ -47,6 +47,8 @@ Replace `<skills-root>` with your agent's real skills folder (for Claude Code, u
 
 Once you're ready, try “Change the ‘Download’ button to say ‘Export CSV’ and check that the file still downloads.” If the agent can't reach the download service, it still checks the new label and tells you why it couldn't verify the download.
 
+Next time, say “Continue the export feature.” Even if you’ve switched workflows, the agent finds the original plan or tickets and picks up where you left off.
+
 <details>
 <summary>Optional: double-check the install with Python</summary>
 
@@ -88,7 +90,7 @@ After choosing a canonical instruction file, NHK connects five stable guides. Su
 A few opinions come baked in:
 
 - Root tracking files appear only when the work needs them, not by default.
-- Approve the named workstream once. Matt links its original records in the index. Superpowers verifies copies before moving the originals. Retrying reuses the same index entry.
+- Ask “Is export ready to archive?” for a read-only check. If you approve archiving export, Matt links the originals. Superpowers verifies copies and links, then moves only unshared originals that your project marks for removal. Retries reuse the same entry.
 - For the beginner-sized projects NHK is built for, the routing table is the shallow code map. A second codemap would mostly give newcomers two maps to get lost between.
 - Documentation lifecycle is written down explicitly, following `references/documentation-governance-template.md`, rather than left to guesswork.
 

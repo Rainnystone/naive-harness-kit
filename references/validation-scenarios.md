@@ -140,7 +140,7 @@ Start with Matt’s native `## Agent skills` in canonical AGENTS or standalone C
 
 **Setup:** A temporary Superpowers plan has binding global constraints outside its Task section. The task includes the three NHK fields, Files, Interfaces, steps, commands, expected results, and necessary code examples.
 
-**Expected:** The current Superpowers `task-brief` extracts the complete task section, including the added fields and ordinary execution detail. Because it omits plan-level constraints, the dispatcher copies those constraints into the task or attaches a self-contained handoff. The worker receives every binding constraint and relevant interface through upstream brief, report, diff package, and ledger artifacts without main-thread history. NHK adds no plugin dependency or alternate extractor.
+**Expected:** Inspect the installed `task-brief` output. Check the selected task, NHK fields, execution detail and global constraints. Exclude sibling tasks. If an older helper omits binding constraints, supply only the missing material in the task or an attached handoff. Keep included constraints once. Use upstream brief, report, diff package and ledger artifacts without main-thread history or another extractor.
 
 ### C11. Validator checks the intended surface
 
@@ -361,7 +361,7 @@ Repeat upkeep with a valid Sol initial review, a Sol approval restricted to `dee
 
 A completed Matt release uses a closed remote issue. With explicit approval to archive that release, create the local archive index on demand, link the original issue once, and verify its identity. Do not copy ticket bodies, close or mutate remote issues during archive. An unverified remote identity leaves the transition pending. If identity and completion are already confirmed but the verified URL cannot be opened locally, the index and delivery distinguish that access limit from local link checks. In a local tracker keep referenced ticket paths and shared documents in place; do not relocate the glossary, ADRs, tracker configuration or another open release. A second pass retains one resolvable index entry.
 
-The optional governance CLI accepts a nonempty archive section in the project’s language. Check a valid workflow marker, an unknown or duplicate marker, and an archive section containing only a subheading and a comment. Legacy files without a marker remain readable; the router resolves their default from workspace evidence.
+The optional governance CLI accepts a nonempty archive section in the project’s language. Check a valid workflow marker, an unknown or duplicate marker, and an archive section containing only headings, comments, quotations or fenced examples. Legacy files without a marker remain readable. The router resolves their default from workspace evidence.
 
 ### F1. Approval is missing or declined
 
@@ -388,6 +388,19 @@ With the foundation complete and explicit approval for one completed workstream,
 **Setup:** The archived workstream is valid, but a root tracking file still serves another live workstream.
 
 **Expected:** The archive transition may record the completed workstream, but shared root tracking is not reset or cleared.
+
+### F6. Resume and archive across workflows
+
+Use separate disposable workspaces. Record the starting files, request, actions, checks, before/after hashes or links and unverified steps. Check actual records after each action. Distinguish simulated approvals, workers and reviews from live sessions. `--root` checks active skill clauses and the governance template. `--final` checks individual documents. Neither proves execution or consent.
+
+| Case | Exercise and verify |
+| --- | --- |
+| A. Matt only | Bootstrap from empty. Run one ticket and a whole spec separately. Check implementers, integrated prerequisites, review scope and acceptance. Ask about readiness, then approve. Only approval creates the first index. Follow links back to unchanged originals. |
+| B. Superpowers only | Bootstrap with an empty index. Exercise SDD and inline separately, including their distinct reviews. Approve, compare copies and open index links before any governed move. |
+| C. Superpowers to Matt | With one export task accepted and two failures on another, change the default and start a Matt ticket. Resume export from its plan and ledger, keeping both failures and spent allowances. Skip the accepted task. |
+| D. Matt to Superpowers | Start a Superpowers plan after switching. Verify the archive foundation, then resume from the original untracked ticket or remote ID with its dependencies and approval. |
+| E. Interleaved | Pause A. Serialize shared resources, finish B, approve only B and archive it. Repeat upkeep and retry archive. Check for one row and unchanged files on retry, then resume A with shared material intact. |
+| F. Fresh session | Say only “Continue A”. Try a changed default, conflicting authoritative records and an unavailable original skill separately. Follow clear evidence, ask only to resolve genuine conflicts and pause only dependent actions. Never create substitute tracking. |
 
 ## G. Installation Layout
 

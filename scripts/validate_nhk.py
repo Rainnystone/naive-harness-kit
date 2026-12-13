@@ -65,6 +65,9 @@ BOOTSTRAP_HANDOFF_TOKENS = (
 SKILL_WORKFLOW_CONTRACTS = {
     "welcome-to-nhk": (
         "A glossary by itself does not identify the workflow.",
+        "Resolve ownership from the actual records.",
+        "Carry over dependencies, approvals, task and gap counts, diagnosis, clarification, recovery and stop state.",
+        "Migration requires a separate explicit decision.",
         "Check only capabilities required by the selected route and workstream.",
         "Reuse an explicit selection for this work",
         "Never reinstall for this reason.",
@@ -78,6 +81,15 @@ SKILL_WORKFLOW_CONTRACTS = {
     "nhk-upkeep": (
         "A changed workspace default applies to the next workstream.",
         "Reapplying upkeep to unchanged workspace state should cause no further edits.",
+    ),
+    "nhk-archive": (
+        "Readiness and verification requests are read-only.",
+        "evidence that all required checks passed",
+        "Archive only with the human’s explicit approval for this workstream.",
+        "Reuse the existing identity, row, archive date and destination on retry.",
+        "Keep local sources and tracking in place.",
+        "Once the copies and index are verified, remove active originals only as workspace "
+        "governance requires and only when other work no longer needs them.",
     ),
 }
 
@@ -1760,8 +1772,11 @@ def validate_skill(root: Path, name: str, issues: list[str]) -> None:
         if token not in text:
             issues.append(f"{name}/SKILL.md: router handoff is missing {token!r}")
 
+    active = "\n".join(
+        line for _, line in active_markdown_lines(text) if not line.lstrip().startswith(">")
+    )
     for token in SKILL_WORKFLOW_CONTRACTS.get(name, ()):
-        require_text(text, token, f"{name}/SKILL.md workflow lifecycle", issues)
+        require_text(active, token, f"{name}/SKILL.md workflow lifecycle", issues)
 
     update_contracts = {
         "welcome-to-nhk": ("when the user requests upkeep", "after an NHK update needs workspace reconciliation"),
@@ -2289,6 +2304,13 @@ def validate_source(root: Path) -> list[str]:
             "documentation-governance-template.md workflow lifecycle",
             issues,
         )
+        require_section_text(
+            shape_sections,
+            "Archive Transition Invariants",
+            ("A workstream keeps its owning workflow when the default changes.",),
+            "documentation-governance-template.md workflow lifecycle",
+            issues,
+        )
         roles = shape_sections.get("Document Roles", "")
         for name, pattern in GOVERNANCE_ROLE_PATH_RES:
             if not pattern.search(roles):
@@ -2520,7 +2542,10 @@ def validate_final(
             if "implementation-planning.md" not in lower:
                 issues.append("doc-governance planning lifecycle is missing 'implementation-planning.md'")
             archive_lines = sections.get("Archive Transition Invariants", "").splitlines()
-            if not any(line.strip() and not heading_title(line.strip()) for line in archive_lines):
+            if not any(
+                line.strip() and not line.lstrip().startswith(">") and not heading_title(line.strip())
+                for line in archive_lines
+            ):
                 issues.append("doc-governance requires a nonempty Archive Transition Invariants section")
             roles = sections.get("Document Roles", "")
             for name, pattern in GOVERNANCE_ROLE_PATH_RES:

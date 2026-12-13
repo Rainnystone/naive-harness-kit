@@ -25,7 +25,7 @@ On every upkeep run, compare NHK-owned rules against the currently installed ref
 6. Compare `documentation-governance.md` against actual document roles and `../references/documentation-governance-template.md`; keep it at or below 100 lines and record one active `Workflow: Matt` or `Workflow: Superpowers` line under Document Roles.
 7. When `archive/README.md` exists, compare it against existing archived workstreams and `../references/archive-readme-template.md`. Repair broken references where evidence identifies the correct destination. Report remote links whose target cannot be read. With a Matt default, leave archive creation to the first explicitly approved archive.
 8. When `.claude/agents/nhk-*.md` definitions exist, compare them against `../references/claude-agents-template.md` and reconcile their frontmatter and shared body. Create any missing current definition in that set and report each retired definition the template names for the human to delete. An absent set stays absent; the human declined or was never offered it.
-9. Inspect workstream plans, tracker references, and any existing `task_plan.md`, `progress.md`, and `findings.md` relevant to the work. Reconcile descriptions against the current authoritative source.
+9. Follow relevant plan, ledger and tracker links, including untracked tickets or remote IDs. Reconcile descriptions and any `task_plan.md`, `progress.md` and `findings.md` pointers against the authoritative record.
 10. For existing Matt configuration, reconcile only verified tracker, domain, and triage references in `docs/agents/` and the shallow canonical `## Agent skills` section. Merge navigation into canonical `AGENTS.md` when `CLAUDE.md` is thin, or into standalone `CLAUDE.md` when it is canonical. Keep one navigation block and preserve necessary notes in the thin adapter. Confirm legacy `CONTEXT.md` or `CONTEXT-MAP.md` by content and retain existing paths. When the current scope needs missing Matt configuration, use the handoff: invoke `setup-matt-pocock-skills` when available, or follow its setup conventions manually under explicit current-run adoption. Reuse tracker and domain-layout choices, add triage configuration only when in use, and apply the same canonical navigation placement. Obtain authority for any remote mutation.
 11. Repair inaccurate active references and status descriptions, replace any Claude companion `@` import with a literal on-demand path, then verify cross-links and instruction structure.
 
@@ -37,7 +37,7 @@ Follow the worker-policy template migration contract for legacy module-role reco
 
 When a Matt publishing skill needs a ready state but triage is unused, pass the tracker's existing agent-ready mapping, or Matt's default `ready-for-agent`, with its tracker instructions. Keep the triage guide conditional. Create or change a remote label only with authority for that operation.
 
-A changed workspace default applies to the next workstream. Preserve the workflow and authoritative task source of each in-flight workstream, including tracker or plan identities, status, verification, and genuine approvals. Reapplying upkeep to unchanged workspace state should cause no further edits. Keep current work usable in its chosen workflow without bulk-converting plans or duplicating task records.
+A changed workspace default applies to the next workstream. Keep each active plan or tracker, dependencies, approvals, verification, task and gap counts, and diagnosis, clarification and recovery use intact. Never duplicate or migrate work during upkeep. Reapplying upkeep to unchanged workspace state should cause no further edits.
 
 - Reconcile only NHK-owned rules. Preserve correct project facts and human-authorized exceptions; surface any conflict requiring a new human decision rather than silently overwriting it.
 - Preserve the canonical source and a valid thin adapter; do not turn them back into a false two-file ambiguity.
@@ -50,7 +50,7 @@ A changed workspace default applies to the next workstream. Preserve the workflo
 - Keep production-code navigation out of `documentation-governance.md`, and keep detailed archive execution in `nhk-archive`.
 - Keep stable `implementation-planning.md` active. Completed, evidenced workstream plans may enter the applicable archive transition.
 - Keep all five companions active; none is an archive candidate.
-- Update existing tracking status when it no longer reflects reality.
+- Correct stale status descriptions against the authoritative record.
 - Never delete, move, rename, archive, reset, clear, or empty a file in `nhk-upkeep`.
 - Never demote a document by removing it from the workspace; only correct whether active docs describe it as an active execution source.
 - If archive is appropriate, hand off to `nhk-archive`; do not perform any part of that transition here.
@@ -63,7 +63,7 @@ Ask whether to archive only when all three are present:
 2. concrete completion evidence, including its required verification or other declared completion gate
 3. specs, plans, tracking files, or other materials that clearly belong to that workstream
 
-If the workstream is ongoing, completion evidence is missing, or related materials are unclear, keep it active and do not ask the archive question. When all three are present, ask whether to archive unless the human already approved this same transition. A yes hands off to `nhk-archive`; a no leaves every file in place.
+Keep incomplete or unclear work active. Skip verified archives. For an eligible workstream, honor an existing decision for this transition or ask once. A yes hands off to `nhk-archive`. A no leaves every file in place.
 
 ## Delivery
 

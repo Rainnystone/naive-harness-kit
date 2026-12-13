@@ -47,6 +47,8 @@ cp -R welcome-to-nhk nhk-bootstrap nhk-upkeep nhk-archive references <skills-roo
 
 准备好后，可以直接说“把‘下载’按钮改成‘导出 CSV’，再试试文件还能不能下载。”如果连不上下载服务，助手仍会核对按钮上的新文字，并告诉你为什么没能验证下载功能。
 
+下次只要说“继续上次的导出功能”。即使换了默认工作流，助手也会找到原计划或工单，从上次停下的地方继续。
+
 <details>
 <summary>可选：用 Python 再核对一次安装</summary>
 
@@ -88,7 +90,7 @@ python3 -B scripts/validate_nhk.py --install-root <skills-root>
 有几条主张是故意内置的：
 
 - 根目录 tracking 文件按需出现，不是默认永远存在。
-- 你只需明确批准一次要归档的那项工作。Matt 在索引中链接原始记录，Superpowers 核对副本后才移动原件。重复归档会沿用同一条索引。
+- 问“导出功能可以归档了吗？”只会核对完成证据。你明确同意归档这项工作后，Matt 在索引中链接原始记录。Superpowers 核对副本和链接后，才按项目约定移动不再共享的原件。重试沿用同一条索引。
 - 对 NHK 面向的新手项目来说，路由表就是新手需要的浅层 code map。再另做一张 codemap，多半只是让第一次进仓库的人同时迷路在两张地图里。
 - 文档的生命周期要明确写下来，依据是 `references/documentation-governance-template.md`，不靠脑补。
 

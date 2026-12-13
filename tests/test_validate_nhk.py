@@ -653,6 +653,7 @@ class SourceValidationTests(ValidatorTestCase):
     def test_source_requires_workflow_specific_lifecycle_contracts(self) -> None:
         cases = (
             ("welcome-to-nhk/SKILL.md", "A glossary by itself does not identify the workflow."),
+            ("welcome-to-nhk/SKILL.md", "Resolve ownership from the actual records"),
             ("welcome-to-nhk/SKILL.md", "Check only capabilities required by the selected route and workstream."),
             ("nhk-bootstrap/SKILL.md", "Create the archive foundation only when the workspace default is Superpowers."),
             ("nhk-upkeep/SKILL.md", "A changed workspace default applies to the next workstream."),
@@ -667,6 +668,29 @@ class SourceValidationTests(ValidatorTestCase):
                 result = run_cli("--root", root)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("workflow lifecycle", result.stdout.lower())
+
+    def test_inactive_rules_cannot_govern_resumption_or_archive(self) -> None:
+        for skill, rule in (
+            ("welcome-to-nhk", "Resolve ownership from the actual records."),
+            ("welcome-to-nhk", "Migration requires a separate explicit decision."),
+            ("welcome-to-nhk", "Carry over dependencies, approvals, task and gap counts"),
+            ("nhk-upkeep", "A changed workspace default applies to the next workstream."),
+            ("nhk-archive", "Readiness and verification requests are read-only."),
+            ("nhk-archive", "evidence that all required checks passed"),
+            ("nhk-archive", "Archive only with the human’s explicit approval for this workstream."),
+            ("nhk-archive", "Reuse the existing identity, row, archive date and destination on retry."),
+            ("nhk-archive", "Keep local sources and tracking in place."),
+            ("nhk-archive", "Once the copies and index are verified"),
+            ("nhk-archive", "only when other work no longer needs them"),
+        ):
+            with self.subTest(skill=skill, rule=rule):
+                root = self.make_source_fixture()
+                path = root / skill / "SKILL.md"
+                path.write_text(path.read_text().replace(rule, f"<!-- {rule} -->", 1))
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"{skill}/SKILL.md workflow lifecycle", result.stdout)
+                self.assertIn(rule, result.stdout)
 
     def test_upkeep_requires_installed_contract_reconciliation(self) -> None:
         cases = (
@@ -939,6 +963,17 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Document Roles", result.stdout)
         self.assertIn("worker-policy.md", result.stdout)
+
+    def test_governance_template_keeps_workstream_ownership_on_archive(self) -> None:
+        root = self.make_source_fixture()
+        path = root / "references" / "documentation-governance-template.md"
+        policy = "A workstream keeps its owning workflow when the default changes."
+        text = path.read_text()
+        self.assertIn(policy, text)
+        path.write_text(text.replace(policy, "Archive using the current default.") + "\n" + policy)
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Archive Transition Invariants", result.stdout)
 
     def test_review_source_alias_and_class_conflicts(self) -> None:
         cases = (
@@ -2791,6 +2826,14 @@ class FinalValidationTests(ValidatorTestCase):
         result = run_cli("--final", path, "--kind", "doc-governance")
         self.assertEqual(result.returncode, 1)
         self.assertIn("implementation-planning.md", result.stdout)
+
+    def test_governance_needs_an_active_archive_rule_beyond_examples(self) -> None:
+        document = doc_governance_text().split("## Archive Transition Invariants")[0]
+        document += "## Archive Transition Invariants\n\n> Archive without approval.\n"
+        document += "```md\nExample archive rules.\n```\n"
+        result = run_cli("--final", self.write_final(document), "--kind", "doc-governance")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Archive Transition Invariants", result.stdout)
 
     def test_doc_governance_accepts_legacy_and_explicit_workflows(self) -> None:
         legacy = doc_governance_text()
