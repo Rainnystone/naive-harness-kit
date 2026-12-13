@@ -310,8 +310,9 @@ CODEX_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra|Persistent)"
 CODEX_ROUTE_PATTERN = (
     # Selecting a model or mode, with or without an explicit field name.
     rf"\b(?:use[sd]?|using|select\w*|choos\w*|rout\w*|dispatch\w*|assign\w*|default\w*|"
+    rf"prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|grant\w*|"
     rf"switch\w*|enable\w*|allow\w*|approv\w*|run\w* in)\s+(?:to\s+)?(?:the\s+|a\s+|an\s+)?{CODEX_FAMILY}\b"
-    rf"(?=$|[.,;:!?)]|\s+(?:mode|for|as|to|in|by|on|when|if|automatically|instead|or|and)\b)|"
+    rf"(?=$|[.,;:!?)]|\s+(?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b)|"
     rf"\b(?:model|preset|worker|fallback|dispatch)\s*(?::|=|\bis\b)?\s*{CODEX_FAMILY}\b|"
     # Naming a configuration or granting a role.
     rf"\b{CODEX_FAMILY}\s+(?:(?:at|with|is|is the)\s+)?(?:models?|presets?|workers?|low|medium|high|"

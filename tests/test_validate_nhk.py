@@ -539,6 +539,10 @@ class SourceValidationTests(ValidatorTestCase):
             "Use `gpt-6.3-astra` max for coding.",
             "Use Astra max for coding.",
             "Use persistent for all coding.",
+            "Always prefer Luna.",
+            "Give Ultra to workers.",
+            "Prefer Persistent over Sol.",
+            "Pick Terra as fallback.",
             "Automatically dispatch Ultra.",
             "Select Persistent automatically.",
             "Persistent handles all coding.",
@@ -1636,6 +1640,7 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "The project name is Astra. Sol and Luna store customer records.",
             "Persistent storage is enabled for the Ultra plan.",
             "Sol handles billing data. Use persistent data stores.",
+            "Prefer persistent storage. Give Ultra subscribers a receipt.",
             "Astra can import receipts.",
         ):
             for kind, content in (
