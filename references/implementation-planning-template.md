@@ -96,15 +96,13 @@ Workflow: Matt
 - Use `tdd` at agreed public interfaces. For `implement`, verify and commit before review. Run `code-review` on this change and commit fixes separately.
 - Keep ticket state in the configured tracker and link to it from NHK records. Only the main thread updates it.
 - Apply `worker-policy.md` for dispatch and review, `execution-recovery.md` only on its triggers.
-
-Schedule the whole spec only when the user selects `implement-spec`.
-
-- The main thread checks tracker dependencies. Verify prerequisites have merged and passed acceptance on the integration branch and external dependencies are resolved. An open PR alone never blocks downstream work.
-- Confirm each worker can read the authoritative spec, ticket and required fixtures, including untracked files. Give pointers, goal, interfaces, write limits, constraints, test commands and expected evidence.
-- Assign each ready ticket to a fresh implementer subagent in a new context. Use separate branches and isolated worktrees based on the integration branch.
-- Run independent ready tickets concurrently only with isolated writes, state, artifacts, services and verification resources.
-- Implementers use `tdd` directly and own all hands-on work, including debugging. Merge the integration tip into each ticket branch before reporting changes and test results.
-- A merger subagent merges each result into the integration branch. The main thread verifies integration and acceptance, then rechecks readiness.
+- Schedule the whole spec only when the user selects `implement-spec`.
+  - The main thread checks tracker dependencies. Verify prerequisites have merged and passed acceptance on the integration branch and external dependencies are resolved. An open PR alone never blocks downstream work.
+  - Confirm each worker can read the authoritative spec, ticket and required fixtures, including untracked files. Give pointers, goal, interfaces, write limits, constraints, test commands and expected evidence.
+  - Assign each ready ticket to a fresh implementer subagent in a new context. Use separate branches and isolated worktrees based on the integration branch.
+  - Run independent ready tickets concurrently only with isolated writes, state, artifacts, services and verification resources.
+  - Implementers use `tdd` directly and own all hands-on work, including debugging. Merge the integration tip into each ticket branch before reporting changes and test results.
+  - A merger subagent merges each result into the integration branch. The main thread verifies integration and acceptance, then rechecks readiness.
 
 ### Wide Changes
 
