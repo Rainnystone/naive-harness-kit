@@ -2009,18 +2009,22 @@ class FinalValidationTests(ValidatorTestCase):
         guide = planning_guide_text(workflow="Matt")
         for extra in (
             "The orchestrator implements and debugs every ticket.",
+            "The orchestrator always implements and debugs every ticket directly.",
+            "The main thread must always implement each Matt ticket.",
             "In `implement-spec`, the main thread must debug each Matt ticket.",
             "Have the main agent implement all tickets itself.",
             "The coordinator handles implementation and debugging for every ticket.",
         ):
             with self.subTest(extra=extra):
-                result = run_cli("--final", self.write_final(guide + "\n" + extra),
+                content = guide.replace("## Wide Changes", f"- {extra}\n\n## Wide Changes", 1)
+                result = run_cli("--final", self.write_final(content),
                                  "--kind", "planning-guide")
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn("orchestration", result.stdout)
 
         for fact in (
             "With `implement`, the main thread may implement one named ticket.",
+            "With `implement`, the main thread always debugs the selected ticket.",
             "The report orchestrator implements the export interface.",
             "The main thread verifies every ticket after the implementer debugs it.",
         ):
