@@ -176,13 +176,13 @@ thin CLAUDE 只 import AGENTS。五份 companion docs 始终使用反引号普�
 
 **等待。** Superpowers SDD 的帮手派出或恢复后，以及两次主动进度检查之间，至少留 30 分钟。收到完成、提问、具体失败或你的消息时立即处理。恢复执行时沿用任务身份、证据与修复次数。
 
-**你已经做过的决定。** 已有的人类决定可以在 `worker-policy.md` 中保留为范围明确的普通派工例外。[派工模板](references/worker-policy-template.md)规定用一条 JSON 列表记录，写明目标、仓库相对路径范围、角色、一个 `light`、`standard` 或 `deep` 预设，以及具体批准依据。Bootstrap 和 upkeep 必须核对这个决定及其边界，不能编造授权。正常规则和型号目录仍然保留，记录只改变完全匹配范围内的预设选择；它不能豁免 worker class、审查要求、预算、`audit` 档或递归授权。可选的 validator 只检查记录结构，不证明你真的同意过；未记录的冲突，以及格式错误或范围笼统的记录仍会失败。
+**你已经做过的决定。** 沿用你为某个任务指定的模型前，NHK 会核实原决定。比如你只批准在 `deep` 档使用某个模型，即使 `standard` 档也能用它，原审批仍只限于 `deep`。你无需重写审批记录。[派工模板](references/worker-policy-template.md)在 `worker-policy.md` 中用一条 JSON 记录目标、路径范围、角色、预设和批准依据。可选校验工具检查格式，并确认至少有一个普通档位同时允许该角色和预设。初始化、维护和派工时都会核对原审批。审查要求、预算、只读权限和委派限制继续生效。
 
 **规划。** `implementation-planning.md` 记录项目默认流程。旧任务仍由另一套流程负责时，沿用其原始记录和已安装规划模板的对应章节。Superpowers overlay 把计划拆成能够独立测试、值得独立审查的最小交付。Matt 在 tracker 里记录可独立验证的纵向切片、验收和依赖；`implement-spec` 可在隔离工作树中并行处理已就绪的独立工单，集成后对照项目规范和原始需求审查。更换项目默认值后，进行中的计划仍沿用原流程。
 
 Superpowers 计划保留 Files、Interfaces、具体 TDD steps、边界样例、命令、预期结果和必要代码范例；局部实现交给 worker，不要求主线程先写完整实现代码。Worker class 描述工作性质，不等于模型档位。SDD 每个任务或合格批次使用新的实施上下文，并保持实施串行；native 是独立的执行选择。沿用上游 brief、report、diff package 和 ledger 文件；即使提取工具只取得任务段落，交接也必须带上绑定的全局约束和相关接口。NHK 的原子粒度、规划详细度、角色路由、复用与等待规则覆盖冲突的上游默认，但不修改插件。规划字段保留为活跃文本。
 
-**更新旧项目。** Upkeep 将 NHK 自有的完整模块默认规则改为原子任务契约，保留项目事实和已批准例外。旧 `module-implementation` / `initial-module-review` 记录只有仍指向同一个任务、相同范围和已确认批准依据时，才改为 `task-implementation` / `initial-task-review`。旧模块拆成多个任务或对应关系不明确时，报告给人决定，不把授权自动复制到新任务。旧版本按 Band 划分的路由改为档位规则；例外记录只有在其预设仍是该角色允许的 `light`、`standard` 或 `deep` 预设时才保留，其余情况等你决定。在 Claude Code 中，upkeep 会把旧的 `nhk-light` 定义改为 Haiku，补上缺失的当前定义（例如在已退役的 `nhk-diagnosis` 旁补上 `nhk-audit`），并请你删除退役的 `nhk-diagnosis` 文件，因为 upkeep 自己从不删除文件。仅更新安装包不会自动改写项目文件。
+**更新旧项目。** Upkeep 将 NHK 自有的完整模块默认规则改为原子任务契约，保留项目事实和已批准例外。旧 `module-implementation` / `initial-module-review` 记录只有仍指向同一个任务、相同范围和已确认批准依据时，才改为 `task-implementation` / `initial-task-review`。新档位取代旧版的 Band 规则。如果原任务拆成多项、预设退役、批准依据不明或审批过期，NHK 会保留证据，只暂停受影响的例外。它会请你决定如何处理冲突，其他独立工作照常继续。在 Claude Code 中，upkeep 会把旧的 `nhk-light` 定义改为 Haiku，补上缺失的当前定义（例如在已退役的 `nhk-diagnosis` 旁补上 `nhk-audit`），并请你删除退役的 `nhk-diagnosis` 文件，因为 upkeep 自己从不删除文件。仅更新安装包不会自动改写项目文件。
 
 **修复开始打转时。** 按所选工作流排错。每项任务最多五轮普通修复与复审；跨任务遇到同一个未解决的问题，仍累计计算。把尝试与结果记在原工单或执行记录。达到上限时重新诊断原因，同时推进不受影响的工作。
 

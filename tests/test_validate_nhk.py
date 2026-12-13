@@ -972,6 +972,7 @@ class SourceValidationTests(ValidatorTestCase):
     def test_review_source_human_routing_exception_records(self) -> None:
         for heading, record, expected in (
             ("### Codex Routing", human_routing_exception(), 0),
+            ("### Codex Routing", human_routing_exception(role="initial-task-review", preset="GPT-6.2 Sol xhigh"), 0),
             ("### Dispatch Contract", human_routing_exception(), 1),
             ("## Template Contract", human_routing_exception(), 1),
             ("## Final Check", human_routing_exception(), 1),
@@ -983,6 +984,15 @@ class SourceValidationTests(ValidatorTestCase):
             path.write_text(path.read_text().replace(heading, heading + "\n" + record, 1))
             result = run_cli("--root", root)
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def test_initial_review_exception_needs_a_standard_or_deep_preset(self) -> None:
+        record = human_routing_exception(role="initial-task-review", preset="GPT-6.1 Terra xhigh")
+        root = self.make_source_fixture()
+        path = root / "references" / "worker-policy-template.md"
+        path.write_text(path.read_text().replace("### Codex Routing", "### Codex Routing\n" + record, 1))
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("initial-task-review requires a preset from standard or deep", result.stdout)
 
     def test_review_source_literal_record_data_is_not_policy(self) -> None:
         for record, adjacent, drift, expected in literal_routing_record_cases():
@@ -1429,7 +1439,9 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
             "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
-            "its role remains permitted for that tier",
+            "its role and preset still match an originally approved ordinary tier",
+            "Never transfer approval across tiers or presets",
+            "retain the evidence and suspend only the affected exception",
         ):
             with self.subTest(phrase=phrase):
                 root = self.make_source_fixture()
@@ -1447,7 +1459,7 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 "Reconcile atomic task sizing, planning detail",
                 "Preserve completed and in-flight task identities and progress",
                 "without resetting acceptance-gap counts",
-                "Follow the worker-policy template migration contract for legacy module-role records",
+                "Follow the worker-policy template migration contract for legacy module-role records and tier changes",
             ):
                 with self.subTest(skill=skill, required=required):
                     root = self.make_source_fixture()
@@ -2221,8 +2233,13 @@ class FinalValidationTests(ValidatorTestCase):
                 "Capability Tiers",
             ),
             (
-                "Initial reviews still exclude the `light` preset.",
-                "Initial reviews may use any preset.",
+                "Initial reviews exclude the `light` tier.",
+                "Initial reviews may use any tier.",
+                "Codex Routing",
+            ),
+            (
+                "listed for that tier and approved for this target, scope, role, and tier",
+                "listed for any tier and approved for this target, scope, and role",
                 "Codex Routing",
             ),
             (

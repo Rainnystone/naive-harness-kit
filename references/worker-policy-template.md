@@ -16,7 +16,9 @@ This companion owns worker configuration and orchestration detail. Canonical sta
 
 - Capability Tiers defines ordinary worker permissions. Platform sections own configurations and platform-specific routes.
 
-Legacy tier migration: replace Codex Band 1-3 routes, former Claude band routes, the superseded GPT-6.1 Sol and GPT-6 Astra presets, and any Ultra worker permission with the current tier rules. Keep an exception record only when its preset is the current `light`, `standard`, or `deep` preset and its role remains permitted for that tier. Record any incompatible exception as an unresolved conflict for a human decision.
+Legacy tier migration: replace Codex Band 1-3 routes, former Claude band routes, the superseded GPT-6.1 Sol and GPT-6 Astra presets, and any Ultra worker permission with the current tier rules. Keep a verified exception only if its role and preset still match an originally approved ordinary tier. Never transfer approval across tiers or presets. A `deep`-only approval cannot cover `standard`, even for the same preset.
+
+For missing evidence, expired or ambiguous decisions, retired presets, or other conflicts, retain the evidence and suspend only the affected exception. Report the conflict for a human decision and continue independent work. Leave valid records unchanged on repeat checks.
 
 Legacy routing migration: map `module-implementation` to `task-implementation` and `initial-module-review` to `initial-task-review` only when the record still identifies the same single task, scope, and confirmed approval. Preserve its target, scope, preset, and approval evidence. If a former module splits into several tasks or the mapping is ambiguous, record an unresolved conflict and request a human decision; never copy its authorization across the new tasks. These migrations are generation guidance, not extra runtime routes.
 
@@ -94,9 +96,9 @@ Start with `# Worker Policy`, then use exactly these second-level headings in or
 
 - Preserve an existing human routing exception only as an active `Human routing exception:` JSON bullet in Codex Routing with exactly `target`, `scope`, `role`, `preset`, and `approval` string fields.
 - The target names one task or qualifying mechanical batch; scope is a non-root repository-relative path without wildcards or traversal. Role is `task-implementation`, `initial-task-review`, `local-fix`, or `scoped-re-review`.
-- Apply the recorded `light`, `standard`, or `deep` preset only when target, scope, and role match the confirmed decision; all other work keeps the normal rules. Never turn a record into a project or session default.
-- Confirm the existing human decision from its Markdown-file-and-anchor or HTTPS-and-fragment approval reference; never invent consent. Static validation checks structure, not approval authenticity.
-- Records change only that preset choice, not worker class, review gates, budgets, the `audit` tier, or recursion. Initial reviews still exclude the `light` preset.
+- Choose the task's permitted tier first. Initial reviews exclude the `light` tier. Exceptions apply only to `light`, `standard`, or `deep`.
+- Verify the original decision at its Markdown anchor or HTTPS fragment. Apply the preset only if listed for that tier and approved for this target, scope, role, and tier.
+- Only the matched preset changes. Preserve worker class, review gates, budgets, read-only `audit`, and recursion limits. Never make an exception a project or session default.
 
 ### Claude Routing
 
