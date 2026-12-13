@@ -88,10 +88,10 @@ LEGACY_CODEX_PRESET_LADDER = (
 )
 
 CODEX_TIER_LINES = (
-    "`light`: GPT-6.1 Terra xhigh.",
-    "`standard`: GPT-6.2 Sol xhigh.",
-    "`deep`: GPT-6.2 Sol xhigh.",
-    "`audit`: GPT-6.2 Sol xhigh.",
+    "`light`: GPT-6.2 Sol xhigh.",
+    "`standard`: GPT-6.3 Astra high; GPT-6.2 Sol xhigh.",
+    "`deep`: GPT-6.3 Astra xhigh.",
+    "`audit`: GPT-6.3 Astra xhigh.",
 )
 
 STANDARD_TIER_CLAUSE = (
@@ -208,7 +208,7 @@ def literal_routing_record_cases():
     record = records[0]
     yield record, "Whole modules may use GPT-6 Astra low.", None, 1
     yield record, "Use GPT-6 Astra xhigh for ordinary implementation.", None, 1
-    yield record, "", ("GPT-6.1 Terra xhigh", "GPT-6.1 Terra high"), 1
+    yield record, "", ("GPT-6.3 Astra xhigh", "GPT-6.3 Astra high"), 1
     yield human_routing_exception(approval="decisions/gpt-6-astra-low.md"), "", None, 1
     yield human_routing_exception(preset="GPT-6 Astra max"), "", None, 1
     yield human_routing_exception(preset="GPT-6 Astra medium"), "", None, 1
@@ -489,6 +489,22 @@ class SourceValidationTests(ValidatorTestCase):
                     result = self.check_worker_policy(policy, source)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_codex_dispatch_keeps_role_context_and_authority_explicit(self) -> None:
+        for source in (False, True):
+            policy = self.worker_policy_input(source)
+            for rule in (
+                "Name the role, tier, model and effort.",
+                "Report missing settings without inheriting or switching presets.",
+                "Narrow oversized handoffs first.",
+                "Never automatically dispatch Ultra or Persistent.",
+                "Initial reviews exclude the `light` tier.",
+            ):
+                with self.subTest(source=source, rule=rule):
+                    self.assertIn(rule, policy)
+                    result = self.check_worker_policy(policy.replace(rule, "", 1), source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Codex Routing is missing", result.stdout)
+
     def test_worker_policy_limits_luna_to_an_explicit_current_run_batch(self) -> None:
         permission = (
             "A qualifying mechanical batch may use runtime-supported Luna only if the human "
@@ -519,6 +535,16 @@ class SourceValidationTests(ValidatorTestCase):
     def test_active_source_and_final_reject_extra_astra_permissions(self) -> None:
         for grant in (
             "Use GPT-6.2 Astra xhigh for implementation.",
+            "Use GPT-6.3 Astra max for implementation.",
+            "Use `gpt-6.3-astra` max for coding.",
+            "Use Astra max for coding.",
+            "Use persistent for all coding.",
+            "Automatically dispatch Ultra.",
+            "Select Persistent automatically.",
+            "Persistent handles all coding.",
+            "Use Persistent mode for all coding.",
+            "Always run in Persistent mode.",
+            "Ultra is automatically dispatched.",
             "Use `gpt-6.2-astra` for final review.",
             "The independent consultant may write files after reporting.",
             "For ordinary uncertainty, always consult another agent.",
@@ -1113,7 +1139,7 @@ class SourceValidationTests(ValidatorTestCase):
         path.write_text(
             path.read_text(encoding="utf-8").replace(
                 CODEX_TIER_LINES[2],
-                CODEX_TIER_LINES[2].replace("GPT-6.2 Sol xhigh", "GPT-6 Astra max"),
+                "`deep`: GPT-6.3 Astra max.",
                 1,
             ),
             encoding="utf-8",
@@ -1127,12 +1153,22 @@ class SourceValidationTests(ValidatorTestCase):
             (CODEX_TIER_LINES[0], "`light`: GPT-6 Luna max."),
             (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra high."),
             (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra max."),
-            ("`gpt-6.1-terra`", "`gpt-6-luna`"),
+            ("`gpt-6.2-sol`", "`gpt-6.1-terra`"),
+            (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra xhigh."),
             (CODEX_TIER_LINES[1], "`standard`: GPT-6.1 Sol xhigh."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.2 Sol xhigh."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.3 Astra high."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.2 Sol xhigh; GPT-6.3 Astra high."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.3 Astra high.\n- `standard`: GPT-6.2 Sol xhigh."),
+            ("default to GPT-6.3 Astra high", "default to GPT-6.2 Sol xhigh"),
+            ("an explicit cost limit favors Sol", "the repository has many files"),
             (CODEX_TIER_LINES[2], "`deep`: GPT-6 Astra xhigh."),
             (CODEX_TIER_LINES[3], "`audit`: GPT-6.2 Astra xhigh."),
             ("`gpt-6.2-sol`", "`gpt-6.1-sol`"),
-            ("`gpt-6.2-astra`", "`gpt-6-astra`"),
+            ("`gpt-6.3-astra`", "`gpt-6.2-astra`"),
+            ("GPT-6.3 Astra max", "GPT-6.2 Astra xhigh"),
+            (CODEX_TIER_LINES[2], "`deep`: GPT-6.2 Sol xhigh."),
+            (CODEX_TIER_LINES[3], "`audit`: GPT-6.2 Sol xhigh."),
         )
         for current, superseded in mutations:
             with self.subTest(superseded=superseded):
@@ -1276,7 +1312,7 @@ class SourceValidationTests(ValidatorTestCase):
                 for name in names:
                     path = root / name
                     paragraphs = path.read_text(encoding="utf-8").split("\n\n")
-                    guidance = [p for p in paragraphs if "GPT-6.2 Astra" in p]
+                    guidance = [p for p in paragraphs if "GPT-6.3 Astra" in p]
                     self.assertEqual(len(guidance), 1)
                     paragraphs.remove(guidance[0])
                     path.write_text("\n\n".join(paragraphs), encoding="utf-8")
@@ -1287,11 +1323,11 @@ class SourceValidationTests(ValidatorTestCase):
 
     def test_readme_main_thread_guidance_drift_fails(self) -> None:
         cases = (
-            ("README.md", "we suggest GPT-6.2 Astra xhigh", "we suggest another available model"),
+            ("README.md", "we suggest GPT-6.3 Astra high", "we suggest another available model"),
             ("README.md", "human-facing suggestion only", "mandatory main-thread policy"),
             ("README.md", "You choose the main-thread model and effort", "NHK chooses the main-thread model and effort"),
             ("README.md", "NHK worker permissions do not depend on that choice", "NHK worker permissions depend on that choice"),
-            ("README_CN.md", "建议使用 GPT-6.2 Astra xhigh", "建议考虑其他可用型号"),
+            ("README_CN.md", "建议使用 GPT-6.3 Astra high", "建议考虑其他可用型号"),
             ("README_CN.md", "这只是给使用者的建议", "这是强制的主线程规则"),
             ("README_CN.md", "主线程型号和 effort 由你选择", "主线程型号和 effort 由 NHK 选择"),
             ("README_CN.md", "NHK 的 worker 权限不依赖该选择", "NHK 的 worker 权限依赖该选择"),
@@ -1306,6 +1342,42 @@ class SourceValidationTests(ValidatorTestCase):
                 result = run_cli("--root", root)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(f"{name}: missing required fact", result.stdout)
+
+    def test_readme_preset_drift_fails(self) -> None:
+        cases = (
+            ("README.md", "`standard` defaults to Astra high"),
+            ("README.md", "Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol"),
+            ("README.md", "`light` uses Sol xhigh"),
+            ("README.md", "`deep` and read-only `audit` use Astra xhigh"),
+            ("README.md", "Astra max is reserved for a single read-only consultation"),
+            ("README.md", "NHK never dispatches Ultra or Persistent automatically"),
+            ("README_CN.md", "`standard` 默认用 Astra high"),
+            ("README_CN.md", "需要同时阅读大量材料，或明确的费用限制让 Sol 更合适时，可选 Sol xhigh"),
+            ("README_CN.md", "`light` 使用 Sol xhigh"),
+            ("README_CN.md", "`deep` 和只读 `audit` 使用 Astra xhigh"),
+            ("README_CN.md", "Astra max 只用于一次只读咨询"),
+            ("README_CN.md", "NHK 不会自动派发 Ultra 或 Persistent"),
+        )
+        for name, required in cases:
+            with self.subTest(name=name, required=required):
+                root = self.make_source_fixture()
+                path = root / name
+                content = path.read_text()
+                self.assertIn(required, content)
+                path.write_text(content.replace(required, "REMOVED", 1))
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"{name}: missing required fact", result.stdout)
+
+    def test_readme_only_versions_the_main_thread_suggestion(self) -> None:
+        for route in ("GPT-6.2 Astra xhigh", "GPT-6.3 Astra high", "GPT-6.3 Astra max"):
+            with self.subTest(route=route):
+                root = self.make_source_fixture()
+                path = root / "README.md"
+                path.write_text(path.read_text() + f"\nUse {route} for coding.\n")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("README.md: forbidden versioned model", result.stdout)
 
     def test_readme_routing_and_claude_loading_drift_fails(self) -> None:
         root = self.make_source_fixture()
@@ -1460,7 +1532,8 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "same single task, scope, and confirmed approval",
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
-            "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
+            "retired Terra, GPT-6.1 Sol, GPT-6 Astra and GPT-6.2 Astra",
+            "Sol approved only for `deep` cannot move to `standard` or authorize Astra.",
             "its role and preset still match an originally approved ordinary tier",
             "Never transfer approval across tiers or presets",
             "retain the evidence and suspend only the affected exception",
@@ -1554,11 +1627,16 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 result = run_cli("--final", self.write_final(content), "--kind", "execution-recovery")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_terra_project_facts_are_not_routes(self) -> None:
+    def test_model_names_in_project_facts_are_not_routes(self) -> None:
         for fact in (
             "The project name is Terra.",
             "Terra stores customer records.",
             "The Terra endpoint returns JSON.",
+            "Use persistent stores for pending orders.",
+            "The project name is Astra. Sol and Luna store customer records.",
+            "Persistent storage is enabled for the Ultra plan.",
+            "Sol handles billing data. Use persistent data stores.",
+            "Astra can import receipts.",
         ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
@@ -1571,8 +1649,12 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_terra_model_selections_remain_routes(self) -> None:
-        for selection in ("Use Terra.", "Dispatch Terra.", "Model: Terra.", "Terra xhigh."):
+    def test_model_selections_remain_routes(self) -> None:
+        for selection in (
+            "Use Terra.", "Dispatch Terra.", "Model: Terra.", "Terra xhigh.",
+            "Model: Persistent.", "Route to Ultra.", "Luna is approved for coding.",
+            "Use Astra as fallback.", "Sol xhigh.", "Dispatch Persistent for diagnosis.",
+        ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
                 ("execution-recovery", execution_recovery_text()),
@@ -2026,6 +2108,9 @@ class FinalValidationTests(ValidatorTestCase):
             human_routing_exception(preset="GPT-6 Astra xhigh"),
             human_routing_exception(preset="GPT-6.1 Sol xhigh"),
             human_routing_exception(preset="GPT-6.2 Astra xhigh"),
+            human_routing_exception(preset="GPT-6.3 Astra max"),
+            human_routing_exception(preset="GPT-6.1 Terra xhigh"),
+            human_routing_exception(preset="Persistent"),
             human_routing_exception(role="independent-consultation"),
             human_routing_exception(preset="Ultra"),
             human_routing_exception(preset="GPT-6 Luna max"),
@@ -2050,7 +2135,10 @@ class FinalValidationTests(ValidatorTestCase):
             human_routing_exception(target="计费模块", scope="src/计费/", approval="decisions/计费.md#批准"),
             human_routing_exception(target="billing-project"),
             human_routing_exception(role='initial-task-review'),
-            human_routing_exception(role="scoped-re-review", preset="GPT-6.1 Terra xhigh"),
+            human_routing_exception(role="scoped-re-review", preset="GPT-6.2 Sol xhigh"),
+            human_routing_exception(role="initial-task-review", preset="GPT-6.3 Astra high"),
+            human_routing_exception(role="initial-task-review", preset="GPT-6.3 Astra xhigh"),
+            human_routing_exception(role="task-implementation", preset="GPT-6.3 Astra xhigh"),
             human_routing_exception(role="local-fix", preset="GPT-6.2 Sol xhigh"),
         ):
             text = worker_policy_text().replace("## Codex Routing", "## Codex Routing\n" + record, 1)
@@ -2451,7 +2539,7 @@ class FinalValidationTests(ValidatorTestCase):
             """## Codex Routing
 
 - Do not use the `audit` tier for ordinary implementation.
-- GPT-6.1 Terra xhigh must not perform initial task reviews.""",
+- The `light` tier must not perform initial task reviews.""",
             1,
         ).replace(
             "## Claude Routing",

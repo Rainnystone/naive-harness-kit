@@ -271,16 +271,22 @@ LEGACY_CODEX_PRESET_LADDER = (
     "GPT-5.6 Sol max"
 )
 
-# Capability Tiers owns every tier permission; Codex Routing only maps each tier
-# to exactly one preset.
+# Capability Tiers owns permissions. Each ordered row lists its default first.
+SOL = "GPT-6.2 Sol"
+ASTRA = "GPT-6.3 Astra"
+SOL_ID = "gpt-6.2-sol"
+ASTRA_ID = "gpt-6.3-astra"
 CODEX_TIER_PRESETS = {
-    "light": "GPT-6.1 Terra xhigh",
-    "standard": "GPT-6.2 Sol xhigh",
-    "deep": "GPT-6.2 Sol xhigh",
-    "audit": "GPT-6.2 Sol xhigh",
+    "light": (f"{SOL} xhigh",),
+    "standard": (f"{ASTRA} high", f"{SOL} xhigh"),
+    "deep": (f"{ASTRA} xhigh",),
+    "audit": (f"{ASTRA} xhigh",),
 }
-CODEX_CONSULTATION_PRESET = "GPT-6.2 Astra xhigh"
-CODEX_CONSULTATION_MODEL_ID = "gpt-6.2-astra"
+CODEX_CONSULTATION_PRESET = f"{ASTRA} max"
+CODEX_MAIN_GUIDANCE = {
+    Path("README.md"): f"Codex main thread, we suggest {ASTRA} high",
+    Path("README_CN.md"): f"Codex 主线程，建议使用 {ASTRA} high",
+}
 # Human routing exceptions may choose only ordinary tiers, never the read-only audit tier.
 CODEX_EXCEPTION_TIERS = ("light", "standard", "deep")
 # Any backticked row label in Codex Routing is a catalog row, so an extra tier
@@ -298,16 +304,21 @@ TIER_ROUTE_PATTERN = (
     rf"(?:^|\s-\s)(?:{TIER_WORDS})\s*:|"
     r"\bnhk-[\w-]+"
 )
-# Terra can also be a project name. Require model-selection syntax rather
-# than rejecting every mention in worker-policy or execution-recovery facts.
-TERRA_ROUTE_PATTERN = (
-    r"\b(?:use[sd]?|using|select\w*|choos\w*|rout\w*|dispatch\w*|assign\w*)"
-    r"\s+(?:the\s+|a\s+|an\s+)?Terra\b|"
-    r"\bTerra\s+(?:(?:at|with)\s+)?(?:models?|presets?|workers?|low|medium|high|xhigh|max|Extra\s+High)\b|"
-    r"\b(?:model|preset)\s*(?::|=|\bis\b)?\s*Terra\b"
+# These names can also describe products or project data, e.g. persistent
+# stores. Match selection, configuration or permission syntax in either guide.
+CODEX_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra|Persistent)"
+CODEX_ROUTE_PATTERN = (
+    # Selecting a model or mode, with or without an explicit field name.
+    rf"\b(?:use[sd]?|using|select\w*|choos\w*|rout\w*|dispatch\w*|assign\w*|default\w*|"
+    rf"switch\w*|enable\w*|allow\w*|approv\w*|run\w* in)\s+(?:to\s+)?(?:the\s+|a\s+|an\s+)?{CODEX_FAMILY}\b"
+    rf"(?=$|[.,;:!?)]|\s+(?:mode|for|as|to|in|by|on|when|if|automatically|instead|or|and)\b)|"
+    rf"\b(?:model|preset|worker|fallback|dispatch)\s*(?::|=|\bis\b)?\s*{CODEX_FAMILY}\b|"
+    # Naming a configuration or granting a role.
+    rf"\b{CODEX_FAMILY}\s+(?:(?:at|with|is|is the)\s+)?(?:models?|presets?|workers?|low|medium|high|"
+    rf"xhigh|max|Extra\s+High|authorization|approval|approved|allowed|permitted|default|fallback|"
+    rf"requires (?:human )?approval|(?:automatically )?(?:enabled|dispatch\w*)|"
+    rf"(?:(?:may|can|must) )?(?:handle\w* (?:all )?|for )?(?:coding|implement\w*|debug\w*|review\w*))\b"
 )
-CODEX_ALLOWED_FAMILY_NAMES = ("GPT-6.1 Terra", "GPT-6.2 Sol")
-CODEX_ALLOWED_RUNTIME_IDS = ("gpt-6.1-terra", "gpt-6.2-sol", CODEX_CONSULTATION_MODEL_ID)
 CODEX_QUALIFIER_STOPWORDS = (
     "a",
     "an",
@@ -516,22 +527,22 @@ def require_section_text(
             issues.append(f"{label} {heading} is missing {snippet!r}")
 
 
-def codex_tier_members(line: str) -> tuple[str, list[str]] | None:
+def codex_tier_members(line: str) -> tuple[str, tuple[str, ...]] | None:
     match = CODEX_TIER_LINE_RE.match(line)
     if not match:
         return None
     raw = match.group(3).removesuffix(".")
-    return match.group(1) or match.group(2), [item.strip().removesuffix(".") for item in raw.split(";") if item.strip()]
+    return match.group(1) or match.group(2), tuple(item.strip() for item in raw.split(";"))
 
 
 def validate_exact_codex_tiers(
     codex: str, label: str, issues: list[str]
 ) -> None:
-    found: dict[str, list[str]] = {}
+    found: dict[str, list[tuple[str, ...]]] = {}
     for line in codex.splitlines():
         parsed = codex_tier_members(line)
         if parsed:
-            found.setdefault(parsed[0], []).extend(parsed[1])
+            found.setdefault(parsed[0], []).append(parsed[1])
 
     for tier in sorted(set(found) - set(CODEX_TIER_PRESETS)):
         issues.append(
@@ -542,7 +553,7 @@ def validate_exact_codex_tiers(
         if found.get(tier, []) != [expected]:
             issues.append(
                 f"{label} Codex Routing tier `{tier}` must declare the exact tier "
-                f"preset once: {expected}"
+                f"presets once, default first: {'; '.join(expected)}"
             )
 
 
@@ -550,11 +561,10 @@ def validate_codex_declared_presets(
     codex: str, label: str, issues: list[str]
 ) -> None:
     allowed_display = {
-        *(preset.lower() for preset in CODEX_TIER_PRESETS.values()),
-        *(name.lower() for name in CODEX_ALLOWED_FAMILY_NAMES),
+        *(preset.lower() for row in CODEX_TIER_PRESETS.values() for preset in row),
         CODEX_CONSULTATION_PRESET.lower(),
     }
-    allowed_runtime = {item.lower() for item in CODEX_ALLOWED_RUNTIME_IDS}
+    allowed_runtime = {SOL_ID, ASTRA_ID}
     seen: set[str] = set()
 
     for match in CODEX_DISPLAY_PRESET_RE.finditer(codex):
@@ -633,8 +643,8 @@ CONSULTATION_DECLARATIONS = {
     ],
 }
 DIAGNOSTIC_MENTION_RE = re.compile(
-    r"\b(?:Band\s+\d+|GPT-\d[\w.-]*(?:\s+\w+)?|Sonnet|Opus|Fable|Haiku|Astra|Luna|Sol|"
-    r"Extra\s+High|xhigh|max)\b|" + TIER_ROUTE_PATTERN + "|" + TERRA_ROUTE_PATTERN,
+    r"\b(?:Band\s+\d+|GPT-\d[\w.-]*(?:\s+\w+)?|Sonnet|Opus|Fable|Haiku|"
+    r"Extra\s+High|xhigh|max)\b|" + TIER_ROUTE_PATTERN + "|" + CODEX_ROUTE_PATTERN,
     re.IGNORECASE,
 )
 
@@ -756,8 +766,14 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                       'another tier, an older model, or the `audit` configuration as fallback.'],
  'Codex Routing': ['Every fresh Codex worker uses `fork_turns: none` and receives a self-contained '
                    'brief, required files, and binding global constraints.',
-                   'Ordinary worker model IDs are `gpt-6.1-terra` and `gpt-6.2-sol`. UI Extra High maps to `xhigh`.',
-                   f'Use {CODEX_CONSULTATION_PRESET} (`{CODEX_CONSULTATION_MODEL_ID}`) only for the read-only '
+                   'Name the role, tier, model and effort. Report missing settings without inheriting or switching presets.',
+                   f'Worker model IDs are `{SOL_ID}` and `{ASTRA_ID}`. UI Extra High maps to `xhigh`.',
+                   f'For `standard`, default to {ASTRA} high. Choose {SOL} xhigh when the worker '
+                   'is likely to need a large amount of context at once or an explicit cost limit favors Sol.',
+                   'Use default context settings. Narrow oversized handoffs first. Keep the required tier. '
+                   'Repository size alone never selects Sol.',
+                   'Never automatically dispatch Ultra or Persistent.',
+                   f'Use {CODEX_CONSULTATION_PRESET} (`{ASTRA_ID}`) only for the read-only '
                    'independent consultation defined in `execution-recovery.md`. Its trigger and existing '
                    'authorization cover one fresh-context dispatch, shared with recovery diagnosis.',
                    'The independent consultation grants no authority to implement, fix, review, substitute '
@@ -1105,7 +1121,7 @@ def without_valid_codex_catalogs(codex: str) -> str:
     lines: list[str] = []
     for line in codex.splitlines():
         parsed = codex_tier_members(line)
-        if parsed and parsed[1] == [CODEX_TIER_PRESETS.get(parsed[0])]:
+        if parsed and parsed[1] == CODEX_TIER_PRESETS.get(parsed[0]):
             continue
         lines.append(line)
     return "\n".join(lines)
@@ -1190,7 +1206,7 @@ def without_routing_exceptions(
                     reason = "requires a non-root repository-relative scope without traversal or wildcards"
                 elif record["role"] not in ROUTING_EXCEPTION_TIERS:
                     reason = "must name one ordinary implementation or review role; it cannot authorize recursion"
-                elif not any(record["preset"] == CODEX_TIER_PRESETS[tier]
+                elif not any(record["preset"] in CODEX_TIER_PRESETS[tier]
                              for tier in ROUTING_EXCEPTION_TIERS[record["role"]]):
                     allowed = " or ".join(ROUTING_EXCEPTION_TIERS[record["role"]])
                     reason = f"{record['role']} requires a preset from {allowed}"
@@ -1250,25 +1266,25 @@ def validate_worker_policy_contract(
     policy_sections = without_routing_exceptions(sections, label, issues)
     declared_sections = dict(policy_sections)
     # Only exact catalogs in their owning section are exempt from the conflict
-    # scan. Aggregate membership (including duplicate rows) is checked below.
+    # scan. Row counts and preset order are checked below.
     for heading, body in declared_sections.items():
         if heading == "Codex Routing":
             body = without_valid_codex_catalogs(body)
         for prohibition in (
             "Do not use the `audit` tier for ordinary implementation.",
             "Workers may not inherit Fable for ordinary coding.",
-            "GPT-6.1 Terra xhigh must not perform initial task reviews.",
+            "The `light` tier must not perform initial task reviews.",
         ):
             body = body.replace(prohibition, "")
         declared_sections[heading] = body
     validate_declared_clauses(
         declared_sections, WORKER_DECLARATIONS, label, issues,
-        r"\b(?:Band\s*\d|GPT[- ]|gpt-|Astra|Luna|Sol|modules?|tasks?|mechanical|standard|judgment|"
-        r"reviews?|consolidat\w*|repair|fix(?:es)?|Sonnet|Opus|Fable|Ultra|consult(?:s|ing|ed|ations?|ants?)?)\b|"
+        r"\b(?:Band\s*\d|GPT[- ]|gpt-|modules?|tasks?|mechanical|standard|judgment|"
+        r"reviews?|consolidat\w*|repair|fix(?:es)?|Sonnet|Opus|Fable|consult(?:s|ing|ed|ations?|ants?)?)\b|"
         r"\bimplementers?\s+(?:must\s+be\s+)?sequential\b|"
         r"\bimplementation\s+(?:is|remains|runs|must (?:be|remain|run))\s+(?:always\s+)?"
         r"(?:sequential\w*|serial\w*)\b|"
-        + TIER_ROUTE_PATTERN + "|" + TERRA_ROUTE_PATTERN,
+        + TIER_ROUTE_PATTERN + "|" + CODEX_ROUTE_PATTERN,
     )
     if any(allows_parallel_sdd(clause) for clause in undeclared_clauses(declared_sections, WORKER_DECLARATIONS)):
         issues.append(f"{label} contains additional routing that permits parallel SDD implementation")
@@ -1861,7 +1877,7 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         for entrypoint in ("`implement`", "`implement-spec`"):
             require_text(content, entrypoint, label, issues)
         for token in ("Workflow: Matt", "Workflow: Superpowers", "docs/agents/issue-tracker.md",
-                      "GLOSSARY.md", ".scratch/<feature>/spec.md", "Astra xhigh"):
+                      "GLOSSARY.md", ".scratch/<feature>/spec.md", CODEX_MAIN_GUIDANCE[Path(label)]):
             require_text(content, token, label, issues)
 
     normalized_install = normalize_space(INSTALL_COMMAND)
@@ -1899,7 +1915,12 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         "sorts helper work into four capability tiers",
         "both must pass",
         "one recovery fix and one independent re-review",
-        "Codex main thread, we suggest GPT-6.2 Astra xhigh",
+        "`standard` defaults to Astra high",
+        "Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol",
+        "`light` uses Sol xhigh",
+        "`deep` and read-only `audit` use Astra xhigh",
+        "Astra max is reserved for a single read-only consultation",
+        "NHK never dispatches Ultra or Persistent automatically",
         "human-facing suggestion only",
         "you choose the main-thread model and effort",
         "NHK worker permissions do not depend on that choice",
@@ -1918,7 +1939,12 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         "把帮手的工作分成四个能力档位",
         "需求符合度与实现质量结论，两项都要通过",
         "一轮恢复修正和一次复审",
-        "Codex 主线程，建议使用 GPT-6.2 Astra xhigh",
+        "`standard` 默认用 Astra high",
+        "需要同时阅读大量材料，或明确的费用限制让 Sol 更合适时，可选 Sol xhigh",
+        "`light` 使用 Sol xhigh",
+        "`deep` 和只读 `audit` 使用 Astra xhigh",
+        "Astra max 只用于一次只读咨询",
+        "NHK 不会自动派发 Ultra 或 Persistent",
         "这只是给使用者的建议",
         "主线程型号和 effort 由你选择",
         "NHK 的 worker 权限不依赖该选择",
@@ -2044,8 +2070,8 @@ def validate_forbidden_legacy(root: Path, issues: list[str]) -> None:
         if relative != Path("references/worker-policy-template.md") and routing_exception_lines(text):
             issues.append(f"{relative}: human routing exception belongs only in the worker-policy Codex Routing contract")
         model_text = text
-        if relative in {Path("README.md"), Path("README_CN.md")}:
-            model_text = model_text.replace("GPT-6.2 Astra", "")
+        if relative in CODEX_MAIN_GUIDANCE:
+            model_text = model_text.replace(CODEX_MAIN_GUIDANCE[relative], "", 1)
         model_matches = list(versioned_model.finditer(model_text))
         if relative not in allowed_versioned_model_surfaces and model_matches:
             issues.append(
@@ -2228,7 +2254,8 @@ def validate_source(root: Path) -> list[str]:
             "same single task, scope, and confirmed approval",
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
-            "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
+            "retired Terra, GPT-6.1 Sol, GPT-6 Astra and GPT-6.2 Astra",
+            "Sol approved only for `deep` cannot move to `standard` or authorize Astra.",
             "its role and preset still match an originally approved ordinary tier",
             "Never transfer approval across tiers or presets",
             "retain the evidence and suspend only the affected exception",

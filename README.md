@@ -123,11 +123,11 @@ NHK works with both. The shared rules (reviews, waiting, recovery, and your appr
 | --- | --- | --- |
 | Main instruction file | `AGENTS.md` | a standalone `CLAUDE.md`, or a thin `CLAUDE.md` that imports `AGENTS.md` |
 | Companion guides | read from their file paths when needed | the same; never pulled in with `@` imports |
-| Helper models | four capability tiers, each mapped to one preset in the [worker policy template](references/worker-policy-template.md) | one definition per tier: Haiku for light, Opus for standard, deep, and read-only audit |
+| Helper models | four tiers with two options for `standard` in the [worker policy template](references/worker-policy-template.md) | one definition per tier: Haiku for light, Opus for standard, deep, and read-only audit |
 | How helper effort is set | picked for each helper when it is dispatched | through optional `.claude/agents/nhk-*.md` files that bootstrap offers; otherwise your session's effort |
 | Needs your explicit approval | Helpers delegating further | Fable on the main thread, and helpers delegating further |
 
-Why the difference? Both platforms share the same four tiers and the same permissions; only the mapping differs. Codex lets the main agent choose both model and effort for every helper it dispatches, so each tier maps to one preset. Claude Code lets the main agent choose a helper's model, but sets effort only through an agent definition file. NHK therefore ships four ready-made definitions, one per tier: light work runs on the small, cheap Haiku family at its highest effort, and the other three run Opus and vary only how hard each one thinks.
+Why the difference? Both platforms share the same four tiers and the same permissions; only the mapping differs. Codex lets the main agent choose both model and effort for every helper it dispatches. Claude Code lets the main agent choose a helper's model, but sets effort only through an agent definition file. NHK therefore ships four ready-made definitions, one per tier: light work runs on the small, cheap Haiku family at its highest effort, and the other three run Opus and vary only how hard each one thinks.
 
 **Which instruction file wins.** NHK does not guess recklessly. When both files exist and `CLAUDE.md` has a real import line exactly equal to `@AGENTS.md` or `@./AGENTS.md`, AGENTS is canonical and nobody gets asked a needless question. A `CLAUDE.md` that imports a missing AGENTS is a broken adapter; two independent files are real ambiguity, and then NHK asks you to choose.
 
@@ -135,7 +135,7 @@ Thin CLAUDE imports only AGENTS. The five companion docs stay as backticked lite
 
 **Which model for the main conversation?** One suggestion per platform:
 
-For a Codex main thread, we suggest GPT-6.2 Astra xhigh for coordination, integration and delivery. This is a human-facing suggestion only. You choose the main-thread model and effort, and NHK worker permissions do not depend on that choice. [OpenAI model guidance](https://learn.chatgpt.com/docs/models)
+For a Codex main thread, we suggest GPT-6.3 Astra high to clarify your goals, make decisions, brief helpers and check the final result. This is a human-facing suggestion only. You choose the main-thread model and effort, and NHK worker permissions do not depend on that choice. [OpenAI model guidance](https://learn.chatgpt.com/docs/models)
 
 For a Claude Code main thread, we suggest Opus high during implementation, one level above its default, because the main thread carries the coordination. Treat it the same way: a suggestion for you, not a rule, and helper tiers stay the same whatever you pick. See [Anthropic effort guidance](https://platform.claude.com/docs/en/build-with-claude/effort) for current options.
 
@@ -162,7 +162,9 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 
 ### Codex only
 
-**Tier presets.** `light` uses Terra xhigh. `standard`, `deep` and read-only `audit` use Sol xhigh. The main thread may separately ask one fresh Astra xhigh consultant for an independent opinion on a consequential question. The consultant is read-only. Luna is available for a single mechanical batch when you explicitly name it. Automatic routing uses the tiers above. See the [worker policy template](references/worker-policy-template.md) for exact model IDs.
+**Tier presets.** `standard` defaults to Astra high. Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol. You can leave context settings alone. `light` uses Sol xhigh and never handles initial reviews. `deep` and read-only `audit` use Astra xhigh. See the [worker policy template](references/worker-policy-template.md) for exact model IDs.
+
+Astra max is reserved for a single read-only consultation on a consequential question that remains open after investigation. NHK never dispatches Ultra or Persistent automatically. Luna is available for one mechanical batch only when you explicitly name it.
 
 ### Claude Code only
 
@@ -170,7 +172,7 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 
 ### Both platforms
 
-**Special permissions.** Recursive delegation requires approval for the specific task and run. The Astra consultation is available once per task or stable acceptance gap and shares the independent diagnosis allowance with recovery. It grants no additional fix round, fallback model, or final-review credit.
+**Special permissions.** Recursive delegation requires approval for the specific task and run. The Astra max consultation is available once per task or stable acceptance gap and shares the independent diagnosis allowance with recovery. It grants no additional fix round, fallback model, or final-review credit.
 
 **Reusing helpers.** Ordinary fixes go back to the original implementer, and scoped re-review prefers the original independent reviewer. Being allowed a cheaper configuration does not mean changing workers; a fresh cheaper worker is worth it only when a self-contained handoff justifies the overhead, and suitable findings travel together in one repair packet.
 
@@ -180,7 +182,7 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 
 **Waiting.** In Superpowers SDD, allow at least 30 minutes between unsolicited checks after dispatch or resumption. Completion, questions, concrete failure and user messages are handled immediately. Silence alone does not justify interrupting or replacing a worker. Keep the identity, evidence and repair count when resuming work.
 
-**Decisions you already made.** If you approved a model for one task, NHK checks that decision before reusing it. A model approved only for `deep` stays limited to `deep`, even if `standard` offers it too. You don’t need to rewrite your approvals. The [worker policy template](references/worker-policy-template.md) keeps one JSON entry in `worker-policy.md` with the target, path scope, role, preset, and approval reference. The optional validator checks the format and whether the role and preset share an ordinary tier. Bootstrap, upkeep, and dispatch verify the original approval. Review gates, budgets, read-only access, and delegation limits still apply.
+**Decisions you already made.** If you approved a model for one task, NHK checks that decision before reusing it. If you approved Sol only for `deep`, NHK pauses that exception and asks you before changing the tier or model. You don’t need to rewrite your approvals. The [worker policy template](references/worker-policy-template.md) keeps one JSON entry in `worker-policy.md` with the target, path scope, role, preset, and approval reference. The optional validator checks the format and whether the role and preset share an ordinary tier. Bootstrap, upkeep, and dispatch verify the original approval. Review gates, budgets, read-only access, and delegation limits still apply.
 
 **Planning.** `implementation-planning.md` describes the project default. An active workstream under the other workflow uses its original records and the matching section of the installed planning template. The Superpowers overlay uses the smallest independently testable deliveries worth their own review.
 
@@ -192,7 +194,7 @@ Superpowers plans preserve Files, Interfaces, concrete TDD steps, boundary examp
 
 **When fixes go in circles.** Use the selected workflow’s debugging method. The five-round limit applies to each task and the same unresolved problem across tasks. Record attempts in the original tracker or execution ledger. At the limit, reassess the cause and continue independent work.
 
-For a consequential unresolved question in either workflow, the main agent may use one fresh read-only consultation. Codex can do this during approved implementation with Astra xhigh. During recovery Claude uses its existing resumable diagnostic role. Provide the acceptance criteria, evidence, counterevidence and specific question. On Codex, the same allowance applies before and during recovery.
+For a consequential unresolved question in either workflow, the main agent may use one fresh read-only consultation. Codex can do this during approved implementation with Astra max. During recovery Claude uses its existing resumable diagnostic role. Provide the acceptance criteria, evidence, counterevidence and specific question. On Codex, the same allowance applies before and during recovery.
 
 The consultant checks source evidence, forms its own explanation, and then compares the main agent's view. It may support or overturn that view, returning evidence that explains past failures or a discriminating experiment with expected outcomes. One targeted clarification with the same consultant may address evidence, omissions, or disagreements about the original question; it shares the diagnosis allowance and adds no investigation scope. Diagnostic and clarification use are tracked against both the task and the same unresolved gap in the existing execution record; changing workers, sessions, models, commits, task names, or plans does not reset them.
 
