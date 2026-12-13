@@ -160,7 +160,7 @@ Select `implement-spec` for A and B independent, C blocked by A, D awaiting an e
 
 Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. After all tickets merge, review the entire integrated change once for Standards and Spec. Skip per-ticket SDD reviews. If either reviewer finds issues, one fresh implementer fixes and verifies all findings together. Check integrated acceptance before closing tickets.
 
-Source and final Matt plans reject directives making the main thread implement all ready tickets or requiring Superpowers SDD for each ticket. A named `implement` ticket and unrelated project facts remain valid.
+Source and final Matt plans accept “With `implement`, the main thread implements each ticket in a fresh session.” Reject the same instruction under `implement-spec` or without a mode, even beside a valid manual instruction. Reject assigning all ready tickets to the main thread or requiring Superpowers SDD for each ticket. A named `implement` ticket and unrelated project facts remain valid.
 
 Switch the workspace default to Matt during a Superpowers plan, then revise the plan and open a new Matt ticket. The shared guide keeps the default. The old plan uses the installed Superpowers section, existing ledger and original sequential SDD or native review rules. Test the inverse as well.
 
@@ -192,7 +192,7 @@ Switch the workspace default to Matt during a Superpowers plan, then revise the 
 
 Use GPT-6.3 Astra xhigh for both `deep` and read-only `audit`. After checking scope, interfaces and context, a concrete remaining difficulty stated in one sentence permits direct `deep` dispatch. Only demonstrated capability limits justify escalation by one tier. Check environment and verification first. Keep the `deep` implementation ceiling, early reassessment and five-round bound. Report the specific missing configuration without inheriting or silently substituting another model, effort or tier.
 
-**Validation:** Reject old Bands, Terra, GPT-6.2 Astra, obsolete IDs, extra permissions, missing or duplicate rows, reordered options, and a selector that overrides the default. In worker and recovery guides, accept “Use persistent in-memory caching” and “Customers can choose Ultra for free shipping.” Reject “Set the model to Persistent,” “Assign workers to Ultra” and “Always route workers to Luna.” Static checks cannot judge task difficulty, runtime availability or cost savings.
+**Validation:** Reject old Bands, Terra, GPT-6.2 Astra, obsolete IDs, extra permissions, missing or duplicate rows, reordered options, and a selector that overrides the default. In worker and recovery guides, accept “Persistent workers poll the queue,” “Use persistent in-memory caching” and “Customers can choose Ultra for free shipping.” Reject “Codex workers can run on Ultra,” “Set the model to Persistent,” “Assign workers to Ultra” and “Always route workers to Luna.” Static checks cannot judge task difficulty, runtime availability or cost savings.
 
 ### D4. Review gates and the audit tier
 

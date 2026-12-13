@@ -1675,6 +1675,37 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 result = run_cli("--final", self.write_final(content), "--kind", "execution-recovery")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_worker_routes_and_project_facts_in_source_and_final_guides(self) -> None:
+        for note, expected in (
+            ("Codex workers can run on Ultra.", 1),
+            ("The storefront runs on Ultra.", 0),
+            ("Persistent workers poll the queue.", 0),
+            ("A persistent worker processes orders.", 0),
+            ("Use persistent workers to poll the queue.", 0),
+            ("Set the model to Persistent.", 1),
+            ("Allow Persistent workers.", 1),
+            ("Use Persistent workers for all coding.", 1),
+            ("Persistent workers are allowed for coding.", 1),
+            ("Dispatch Persistent workers for coding.", 1),
+        ):
+            for kind, heading, guide in (
+                ("worker-policy", "Codex Routing", worker_policy_text()),
+                ("execution-recovery", "Independent Diagnosis", execution_recovery_text()),
+            ):
+                root = self.make_source_fixture()
+                path = root / "references" / f"{kind}-template.md"
+                marker = f"### {heading}"
+                path.write_text(path.read_text().replace(marker, f"{marker}\n\n- {note}", 1))
+                for mode, args in (
+                    ("--root", (root,)),
+                    ("--final", (self.write_final(guide + "\n" + note), "--kind", kind)),
+                ):
+                    with self.subTest(mode=mode, kind=kind, note=note):
+                        result = run_cli(mode, *args)
+                        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                        if expected:
+                            self.assertIn("routing", result.stdout)
+
     def test_model_names_in_project_facts_are_not_routes(self) -> None:
         for fact in (
             "The project name is Terra.",
@@ -2062,7 +2093,7 @@ class FinalValidationTests(ValidatorTestCase):
         result = run_cli("--final", self.write_final(content), "--kind", "planning-guide")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def assert_matt_planning_conflict(self, rule: str) -> None:
+    def assert_matt_planning_rule(self, rule: str, *, valid: bool) -> None:
         guide = planning_guide_text(workflow="Matt")
         root = self.make_source_fixture()
         path = root / "references" / "implementation-planning-template.md"
@@ -2071,10 +2102,31 @@ class FinalValidationTests(ValidatorTestCase):
             ("--root", (root,)),
             ("--final", (self.write_final(guide + "\n" + rule), "--kind", "planning-guide")),
         ):
-            with self.subTest(mode=mode):
+            with self.subTest(mode=mode, rule=rule):
                 result = run_cli(mode, *args)
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn("orchestration", result.stdout)
+                self.assertEqual(result.returncode, 0 if valid else 1, result.stdout + result.stderr)
+                if not valid:
+                    self.assertIn("orchestration", result.stdout)
+
+    def test_matt_manual_ticket_sessions_are_scoped_to_their_clause(self) -> None:
+        manual = "With `implement`, the main thread implements each ticket in a fresh session."
+        delegated = manual.replace("`implement`", "`implement-spec`")
+        self.assert_matt_planning_rule(manual, valid=True)
+        self.assert_matt_planning_rule(
+            f"{manual} With `implement-spec`, the main thread verifies every ticket.", valid=True,
+        )
+        self.assert_matt_planning_rule(
+            "For `implement`, the main thread implements every Matt ticket in a fresh context.", valid=True,
+        )
+        for rule in (
+            delegated,
+            "The main thread implements each ticket in a fresh session.",
+            "With `implement`, the main thread implements each ticket.",
+            "With `implement`, the main thread implements all tickets in a fresh session.",
+            f"{manual} {delegated}",
+            f"{manual[:-1]}; the main thread debugs every ticket.",
+        ):
+            self.assert_matt_planning_rule(rule, valid=False)
 
     def test_matt_tickets_cannot_be_assigned_a_second_execution_workflow(self) -> None:
         for rule in (
@@ -2084,7 +2136,7 @@ class FinalValidationTests(ValidatorTestCase):
             "Superpowers SDD is required for every Matt ticket.",
         ):
             with self.subTest(rule=rule):
-                self.assert_matt_planning_conflict(rule)
+                self.assert_matt_planning_rule(rule, valid=False)
 
     def test_matt_spec_cannot_route_all_ticket_work_to_the_orchestrator(self) -> None:
         guide = planning_guide_text(workflow="Matt")
@@ -2099,7 +2151,7 @@ class FinalValidationTests(ValidatorTestCase):
             "The coordinator handles implementation and debugging for every ticket.",
         ):
             with self.subTest(extra=extra):
-                self.assert_matt_planning_conflict(extra)
+                self.assert_matt_planning_rule(extra, valid=False)
 
         for fact in (
             "With `implement`, the main thread may implement one named ticket.",

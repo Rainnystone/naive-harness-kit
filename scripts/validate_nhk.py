@@ -323,11 +323,15 @@ TIER_ROUTE_PATTERN = (
 )
 # These names can also describe products or project data, e.g. persistent
 # stores. Match selection, configuration or permission syntax in either guide.
-CODEX_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra|Persistent)"
+CODEX_NAMED_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra)"
+CODEX_FAMILY = rf"(?:{CODEX_NAMED_FAMILY}|Persistent)"
 CODEX_ACTOR = r"(?:workers?|helpers?|(?:sub)?agents?|implementers?|reviewers?|main[ -]thread|orchestrator|Codex|NHK|you)"
 CODEX_SELECTION = (
     rf"(?:the |an? )?{CODEX_FAMILY}\b"
-    r"(?=$|[.,;:!?)]| (?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b(?!-))"
+    # "Allow Persistent workers." ends a selection. "Use persistent workers
+    # to poll the queue" still needs evidence of a model or role below.
+    r"(?=(?: workers?)?(?:$|[.,;:!?)])| "
+    r"(?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b(?!-))"
 )
 CODEX_ROUTE_PATTERN = (
     # Explicit assignment targets, e.g. "assign workers to ..." or "set the model to ...".
@@ -336,15 +340,17 @@ CODEX_ROUTE_PATTERN = (
     # Ordinary choice verbs need a directive or a routing actor on the left.
     rf"(?:(?:^|[.,;:!?*+-])\s*|\b{CODEX_ACTOR} (?:(?:can|may|must|shall|should|will|(?:is|are) \w+ to) )?)"
     r"(?:(?:please|always|\w+ly|also|never|do not|not) )*"
-    rf"(?:use[sd]?|using|select\w*|choos\w*|prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|run\w* in) {CODEX_SELECTION}|"
+    rf"(?:use[sd]?|using|select\w*|choos\w*|prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|run\w* (?:in|on)) {CODEX_SELECTION}|"
     rf"\b(?:rout\w*|dispatch\w*|assign\w*|default\w*|grant\w*|switch\w*|enable\w*|allow\w*|approv\w*) "
     rf"(?:to )?{CODEX_SELECTION}|"
     rf"\b(?:model|preset|worker|fallback|dispatch)\s*(?::|=|\bis\b)?\s*{CODEX_FAMILY}\b|"
-    # Naming a configuration or granting a role.
-    rf"\b{CODEX_FAMILY}\s+(?:(?:at|with|is|is the)\s+)?(?:models?|presets?|workers?|low|medium|high|"
+    # "Persistent workers" can describe a queue. Require a configuration or
+    # permission for that phrase, while "Ultra workers" already names a route.
+    rf"\b{CODEX_NAMED_FAMILY} workers?\b|"
+    rf"\b{CODEX_FAMILY} (?:workers? )?(?:(?:at|with|is|are|is the) )?(?:models?|presets?|low|medium|high|"
     rf"xhigh|max|Extra\s+High|authorization|approval|approved|allowed|permitted|default|fallback|"
     rf"requires (?:human )?approval|(?:automatically )?(?:enabled|dispatch\w*)|"
-    rf"(?:(?:may|can|must) )?(?:handle\w* (?:all )?|for )?(?:coding|implement\w*|debug\w*|review\w*))\b"
+    rf"(?:(?:may|can|must) )?(?:(?:handle\w*|for) (?:all )?)?(?:coding|implement\w*|debug\w*|review\w*))\b"
 )
 CODEX_QUALIFIER_STOPWORDS = (
     "a",
@@ -1082,6 +1088,31 @@ def validate_planning_fields(sections: dict[str, str], label: str, issues: list[
             issues.append(f"{label} Task Contract is missing {token!r}")
 
 
+MATT_TICKETS = r"\b(?:every|each|all) (?:the )?(?:(?:ready|Matt) ){0,2}tickets?\b"
+MATT_MAIN_WORK = (
+    r"\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
+    r"(?:(?:must|should|may|can|will|always|directly|itself|personally) )*"
+    r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
+    r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? (?:for )?"
+)
+MATT_MANUAL_TICKET_RE = re.compile(
+    r"(?:with|for|in|using) (?:manual )?/?implement(?: mode)?[,:]? (?:the )?"
+    rf"{MATT_MAIN_WORK}(?:each|every) (?:ready )?(?:Matt )?ticket "
+    r"in (?:a |its own )?(?:fresh|new) (?:session|context)", re.IGNORECASE,
+)
+
+
+def matt_ticket_conflict(clause: str) -> bool:
+    # A manual session applies to one ticket only. Check neighboring directives
+    # independently, even when they share a paragraph or bullet.
+    for part in re.split(r"[.;!?]", clause):
+        if MATT_MANUAL_TICKET_RE.fullmatch(part.strip(" -*+")):
+            continue
+        if re.search(MATT_MAIN_WORK + MATT_TICKETS, part, re.IGNORECASE):
+            return True
+    return False
+
+
 def validate_planning_contract(
     headings: Iterable[str], sections: dict[str, str], label: str, issues: list[str],
     *, expected_workflow: str | None = None,
@@ -1119,20 +1150,17 @@ def validate_planning_contract(
             issues.append(f"{label} Workflow Compatibility is missing the route for a workstream with a different owner")
 
     if workflow == "Matt":
-        tickets = r"\b(?:every|each|all) (?:the )?(?:(?:ready|Matt) ){0,2}tickets?\b"
         sdd = r"Superpowers SDD"
         validate_declared_clauses(
             sections, MATT_PLANNING_DECLARATIONS, label, issues,
-            rf"\b(?:run|require|use) {sdd} for {tickets}"
-            rf"|\b{sdd} is (?:required|mandatory) for {tickets}"
-            rf"|{tickets} (?:(?:must|should|shall|always) )*(?:runs?|requires?|uses?|follows?) {sdd}\b"
-            r"|\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
-            r"(?:(?:must|should|may|can|will|always|directly|itself|personally) )*"
-            r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
-            r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? "
-            rf"(?:for )?{tickets}"
+            rf"\b(?:run|require|use) {sdd} for {MATT_TICKETS}"
+            rf"|\b{sdd} is (?:required|mandatory) for {MATT_TICKETS}"
+            rf"|{MATT_TICKETS} (?:(?:must|should|shall|always) )*(?:runs?|requires?|uses?|follows?) {sdd}\b"
             r"|\b(?:track|record|maintain) (?:progress|state) (?:separately )?in both ledgers\b",
         )
+        extra = undeclared_clauses(sections, MATT_PLANNING_DECLARATIONS)
+        if any(matt_ticket_conflict(clause) for clause in extra):
+            issues.append(f"{label} contains an orchestration conflict assigning ticket work to the main thread")
         return
 
     validate_planning_tasks(sections, label, issues)
