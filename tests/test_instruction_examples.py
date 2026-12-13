@@ -338,20 +338,23 @@ class InstructionExampleTests(unittest.TestCase):
         )
         self.assertNotRegex(
             common,
-            r"\b(?:Codex|GPT-\d|Luna|Terra|Sol|Astra|Ultra|fork_turns|Opus|Fable|nhk-\w+)\b",
+            r"\b(?:Codex|GPT-\d|Luna|Terra|Sol|Astra|Ultra|Persistent|fork_turns|Opus|Fable|nhk-\w+)\b",
         )
         codex = section_text(example, "Codex Routing")
         for token in (
             "fork_turns: none",
-            "`light`: GPT-6.1 Terra xhigh.",
-            "`standard`: GPT-6.2 Sol xhigh.",
-            "`deep`: GPT-6.2 Sol xhigh.",
-            "`audit`: GPT-6.2 Sol xhigh.",
-            "Use GPT-6.2 Astra xhigh (`gpt-6.2-astra`) only for the read-only independent consultation",
+            "`light`: GPT-6.2 Sol xhigh.",
+            "`standard`: GPT-6.3 Astra high; GPT-6.2 Sol xhigh.",
+            "`deep`: GPT-6.3 Astra xhigh.",
+            "`audit`: GPT-6.3 Astra xhigh.",
+            "For `standard`, default to GPT-6.3 Astra high. Choose GPT-6.2 Sol xhigh when the worker "
+            "is likely to need a large amount of context at once or an explicit cost limit favors Sol.",
+            "Use GPT-6.3 Astra max (`gpt-6.3-astra`) only for the read-only independent consultation",
+            "Never automatically dispatch Ultra or Persistent.",
         ):
             self.assertIn(token, codex)
-        self.assertNotIn("Ultra", codex)
-        self.assertNotRegex(codex, r"\bBand\s+\d|\bmax\b")
+        self.assertEqual(codex.count("Astra max"), 1)
+        self.assertNotRegex(codex, r"\bBand\s+\d|Terra|6\.2 Astra")
         claude = section_text(example, "Claude Routing")
         self.assertIn(
             "`light` uses `nhk-light`, `standard` uses `nhk-standard`, `deep` uses "
