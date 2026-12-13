@@ -6,7 +6,6 @@
 - Keep project routes in `coding-agent-guide.md` and document lifecycle in `documentation-governance.md`. Link this guide by literal path and load on demand before writing, approving or revising a plan or ticket breakdown.
 
 ## Required Final Shape
-
 ### Workflow Compatibility
 
 Workflow: Superpowers
@@ -73,7 +72,6 @@ Before approval or dispatch, verify:
 - dispatch and recovery procedures route to their companions instead of being copied into the plan
 
 ## Matt Final Shape
-
 ### Workflow Compatibility
 
 Workflow: Matt
@@ -110,8 +108,7 @@ Workflow: Matt
 
 ### Plan Review
 
-- Check spec coverage, slice size, acceptance criteria, and blocking edges before execution. For `implement-spec`, run Matt's `code-review` on the integration branch for Standards and Spec, then verify integrated acceptance before closing tickets.
+- Check spec coverage, slice size, acceptance criteria and blockers first. For `implement-spec`, run `code-review` for Standards and Spec on the integration branch after all tickets merge. If findings arise, one fresh implementer fixes and verifies them together. Verify integrated acceptance before closing tickets.
 
 ## Final Check
-
 - Keep the six required second-level headings and at most 80 lines. Omit prompts, placeholders, model catalogs, repository maps, active status and duplicate workflows.
