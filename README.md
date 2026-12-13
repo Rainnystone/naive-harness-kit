@@ -43,7 +43,11 @@ Replace `<skills-root>` with your agent's real skills folder (for Claude Code, u
 
 **3. Refresh the agent session** and check that all four skills are discoverable.
 
-**4. Open your project and start with `welcome-to-nhk`.** It looks around and hands you to the right next step. That is genuinely the whole routine.
+**4. Open your project and start with `welcome-to-nhk`.** It checks the project and guides you through any setup.
+
+Once you're ready, try “Change the ‘Download’ button to say ‘Export CSV’ and check that the file still downloads.” If the agent can't reach the download service, it still checks the new label and tells you why it couldn't verify the download.
+
+Next time, say “Continue the export feature.” Even if you’ve switched workflows, the agent finds the original plan or tickets and picks up where you left off.
 
 <details>
 <summary>Optional: double-check the install with Python</summary>
@@ -86,7 +90,8 @@ After choosing a canonical instruction file, NHK connects five stable guides. Su
 A few opinions come baked in:
 
 - Root tracking files appear only when the work needs them, not by default.
-- Approve the named workstream once. Matt links its original records in the index. Superpowers verifies copies before moving the originals. Retrying reuses the same index entry.
+- Ask “Is export ready to archive?” for a read-only check. If you approve archiving export, Matt links the originals. Superpowers verifies copies and links, then moves only unshared originals that your project marks for removal. Retries reuse the same entry.
+- If project rules would switch workflows during archive or delete originals before verification, NHK flags the conflict and leaves the work untouched.
 - For the beginner-sized projects NHK is built for, the routing table is the shallow code map. A second codemap would mostly give newcomers two maps to get lost between.
 - Documentation lifecycle is written down explicitly, following `references/documentation-governance-template.md`, rather than left to guesswork.
 
@@ -106,6 +111,8 @@ Every choice in NHK follows from a few plain observations about how coding agent
 
 ## Choosing and combining workflows
 
+For Matt, say “Change the button text” or “Do ticket 4.” With `implement`, the agent can finish that change in this conversation. Choose `implement-spec` for “Finish the entire export spec.” Each ticket gets its own implementer and workspace. If an installed skill needs your selection, NHK shows you how to select it once. There’s no need to reinstall.
+
 - **Matt.** Run Matt’s project setup when its tracker or domain configuration is missing. It maintains an `## Agent skills` navigation section in the canonical instruction file. In an `AGENTS.md` + thin `CLAUDE.md` workspace, keep that section only in AGENTS. It points to `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` when triage is configured. A local tracker uses `.scratch/<feature>/spec.md` and one file per ticket under `issues/`. A remote tracker keeps native IDs, discussions and dependency links.
 - **Superpowers.** Its spec, implementation plan and execution ledger own the workstream. A team can also use Matt’s `GLOSSARY.md`, `GLOSSARY-MAP.md` or ADRs for shared language and decisions. These are durable knowledge, created as terms or decisions emerge. Inspect legacy `CONTEXT.md` before treating it as an old glossary.
 
@@ -119,11 +126,11 @@ NHK works with both. The shared rules (reviews, waiting, recovery, and your appr
 | --- | --- | --- |
 | Main instruction file | `AGENTS.md` | a standalone `CLAUDE.md`, or a thin `CLAUDE.md` that imports `AGENTS.md` |
 | Companion guides | read from their file paths when needed | the same; never pulled in with `@` imports |
-| Helper models | four capability tiers, each mapped to one preset in the [worker policy template](references/worker-policy-template.md) | one definition per tier: Haiku for light, Opus for standard, deep, and read-only audit |
+| Helper models | four tiers with two options for `standard` in the [worker policy template](references/worker-policy-template.md) | one definition per tier: Haiku for light, Opus for standard, deep, and read-only audit |
 | How helper effort is set | picked for each helper when it is dispatched | through optional `.claude/agents/nhk-*.md` files that bootstrap offers; otherwise your session's effort |
 | Needs your explicit approval | Helpers delegating further | Fable on the main thread, and helpers delegating further |
 
-Why the difference? Both platforms share the same four tiers and the same permissions; only the mapping differs. Codex lets the main agent choose both model and effort for every helper it dispatches, so each tier maps to one preset. Claude Code lets the main agent choose a helper's model, but sets effort only through an agent definition file. NHK therefore ships four ready-made definitions, one per tier: light work runs on the small, cheap Haiku family at its highest effort, and the other three run Opus and vary only how hard each one thinks.
+Why the difference? Both platforms share the same four tiers and the same permissions; only the mapping differs. Codex lets the main agent choose both model and effort for every helper it dispatches. Claude Code lets the main agent choose a helper's model, but sets effort only through an agent definition file. NHK therefore ships four ready-made definitions, one per tier: light work runs on the small, cheap Haiku family at its highest effort, and the other three run Opus and vary only how hard each one thinks.
 
 **Which instruction file wins.** NHK does not guess recklessly. When both files exist and `CLAUDE.md` has a real import line exactly equal to `@AGENTS.md` or `@./AGENTS.md`, AGENTS is canonical and nobody gets asked a needless question. A `CLAUDE.md` that imports a missing AGENTS is a broken adapter; two independent files are real ambiguity, and then NHK asks you to choose.
 
@@ -131,7 +138,7 @@ Thin CLAUDE imports only AGENTS. The five companion docs stay as backticked lite
 
 **Which model for the main conversation?** One suggestion per platform:
 
-For a Codex main thread, we suggest GPT-6.2 Astra xhigh for coordination, integration and delivery. This is a human-facing suggestion only. You choose the main-thread model and effort, and NHK worker permissions do not depend on that choice. [OpenAI model guidance](https://learn.chatgpt.com/docs/models)
+For a Codex main thread, we suggest GPT-6.3 Astra high to clarify your goals, make decisions, brief helpers and check the final result. This is a human-facing suggestion only. You choose the main-thread model and effort, and NHK worker permissions do not depend on that choice. [OpenAI model guidance](https://learn.chatgpt.com/docs/models)
 
 For a Claude Code main thread, we suggest Opus high during implementation, one level above its default, because the main thread carries the coordination. Treat it the same way: a suggestion for you, not a rule, and helper tiers stay the same whatever you pick. See [Anthropic effort guidance](https://platform.claude.com/docs/en/build-with-claude/effort) for current options.
 
@@ -142,7 +149,7 @@ You can use NHK without reading this section. It is here so you know what the ag
 The short version:
 
 - **Helpers are matched to the job.** Everyday work goes to a sensible default, clear low-risk tasks can go lighter, and genuinely hard work goes heavier, with the difficulty written down.
-- **Review follows the workflow.** Superpowers SDD reviews each task; native execution keeps its independent final review. Matt reviews the integrated change against the project standards and originating spec.
+- **Review follows the workflow.** Matt reviews just the requested change, or the whole feature once all its tickets merge. Superpowers SDD reviews each task. Inline execution keeps an independent final review.
 - **The main agent waits politely.** No nagging helpers every few minutes.
 - **Fixes going in circles trigger a rethink.** After five rounds on the same problem, the next move is a better explanation, not patch number six.
 - **You control permissions.** Archiving, recursive delegation and Fable on a Claude main thread require explicit approval. On Codex, a single read-only consultation is already authorized during implementation.
@@ -158,7 +165,9 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 
 ### Codex only
 
-**Tier presets.** `light` uses Terra xhigh. `standard`, `deep` and read-only `audit` use Sol xhigh. The main thread may separately ask one fresh Astra xhigh consultant for an independent opinion on a consequential question. The consultant is read-only. Luna is available for a single mechanical batch when you explicitly name it. Automatic routing uses the tiers above. See the [worker policy template](references/worker-policy-template.md) for exact model IDs.
+**Tier presets.** `standard` defaults to Astra high. Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol. You can leave context settings alone. `light` uses Sol xhigh and never handles initial reviews. `deep` and read-only `audit` use Astra xhigh. See the [worker policy template](references/worker-policy-template.md) for exact model IDs.
+
+Astra max is reserved for a single read-only consultation on a consequential question that remains open after investigation. NHK never dispatches Ultra or Persistent automatically. Luna is available for one mechanical batch only when you explicitly name it.
 
 ### Claude Code only
 
@@ -166,25 +175,29 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 
 ### Both platforms
 
-**Special permissions.** Recursive delegation requires approval for the specific task and run. The Astra consultation is available once per task or stable acceptance gap and shares the independent diagnosis allowance with recovery. It grants no additional fix round, fallback model, or final-review credit.
+**Special permissions.** Recursive delegation requires approval for the specific task and run. The Astra max consultation is available once per task or stable acceptance gap and shares the independent diagnosis allowance with recovery. It grants no additional fix round, fallback model, or final-review credit.
 
 **Reusing helpers.** Ordinary fixes go back to the original implementer, and scoped re-review prefers the original independent reviewer. Being allowed a cheaper configuration does not mean changing workers; a fresh cheaper worker is worth it only when a self-contained handoff justifies the overhead, and suitable findings travel together in one repair packet.
 
 **Reviews.** In SDD, each atomic task or qualifying mechanical batch has one independent, read-only reviewer with separate specification and quality verdicts; both must pass. Initial reviews default to `standard`, moving to `deep` only for difficulty in the review itself. Whole-change final review uses `deep`, or `audit` for a complex plan. Internal steps stay within their task. Reviews use fixed revisions, binding constraints, the actual diff, and test evidence. A passed SDD task review can serve as final review only for a single-task non-complex plan covering every requirement and change at the identical final scope, version, and evidence. Changes invalidate that reuse; multi-task and complex plans retain whole-change review. Native execution uses its own task verification and one independent whole-change final review, without per-task subagent reviews. Consolidation never extends repair or recovery allowances.
 
+**Matt reviews.** Two independent, read-only reviewers check project standards and the original requirements in parallel. They report separately on the same changes, including uncommitted edits and new files in scope. If the work or evidence changes, the agent repeats affected checks and reviews. Skipped tests never count as passes. A standalone review without a spec leaves requirements unassessed. If the `implement-spec` review finds issues, one fresh implementer fixes and verifies them together.
+
 **Waiting.** In Superpowers SDD, allow at least 30 minutes between unsolicited checks after dispatch or resumption. Completion, questions, concrete failure and user messages are handled immediately. Silence alone does not justify interrupting or replacing a worker. Keep the identity, evidence and repair count when resuming work.
 
-**Decisions you already made.** Existing human decisions can be kept as narrow ordinary-routing exceptions in `worker-policy.md`. The [worker policy template](references/worker-policy-template.md) defines a single JSON bullet naming the target, repository-relative scope, role, a `light`, `standard`, or `deep` preset, and a specific approval reference. Bootstrap and upkeep must confirm the decision and keep its scope; they never invent approval. Normal rules and the catalog stay in place, and the record changes only the matched preset choice. It cannot waive worker classes, review gates, budgets, the `audit` tier, or recursion. The optional validator checks the record's structure, not whether you actually consented; unrecorded conflicts and malformed or blanket records still fail.
+**Decisions you already made.** If you approved a model for one task, NHK checks that decision before reusing it. If you approved Sol only for `deep`, NHK pauses that exception and asks you before changing the tier or model. You don’t need to rewrite your approvals. The [worker policy template](references/worker-policy-template.md) keeps one JSON entry in `worker-policy.md` with the target, path scope, role, preset, and approval reference. The optional validator checks the format and whether the role and preset share an ordinary tier. Bootstrap, upkeep, and dispatch verify the original approval. Review gates, budgets, read-only access, and delegation limits still apply.
 
-**Planning.** `implementation-planning.md` describes the project default. An active workstream under the other workflow uses its original records and the matching section of the installed planning template. The Superpowers overlay uses the smallest independently testable deliveries worth their own review. Matt creates verifiable vertical slices with acceptance criteria and blocking edges in its tracker. `implement-spec` can run independent ready tickets in isolated worktrees, then integrate and review the branch against Standards and Spec. An in-flight plan keeps its original workflow after a default change.
+**Planning.** `implementation-planning.md` describes the project default. An active workstream under the other workflow uses its original records and the matching section of the installed planning template. The Superpowers overlay uses the smallest independently testable deliveries worth their own review.
+
+With Matt’s `implement`, the agent verifies and commits the change before review, then commits fixes separately. With `implement-spec`, the main agent tracks dependencies and checks acceptance. A fresh implementer builds and debugs each ticket in its own branch and worktree. Independent ready tickets can run together if they share no writes, state, services or test resources. A separate agent merges the results. Dependent tickets can start once prerequisites are integrated and verified and external dependencies are resolved, even while the pull request is open.
 
 Superpowers plans preserve Files, Interfaces, concrete TDD steps, boundary examples, commands, expected results, and necessary code examples; the worker supplies local implementation rather than transcribing a mandatory complete code listing. Worker class describes the work, not its model. SDD starts a fresh implementer context for each task or qualifying batch and keeps implementation sequential; native execution remains a separate choice. Use upstream brief, report, diff package, and ledger files, carrying binding global constraints and relevant interfaces even when a helper extracts only the task section. NHK atomic sizing, planning detail, role routing, reuse, and timing override conflicting generic defaults without patching the plugin. Planning fields remain active text.
 
-**Updating older workspaces.** Upkeep replaces NHK-owned whole-module defaults with the atomic contract while preserving project facts and approved exceptions. Legacy `module-implementation` / `initial-module-review` records become `task-implementation` / `initial-task-review` only for the same single task, scope, and confirmed approval. A module split or ambiguous mapping is reported for a human decision; permission never spreads automatically to the new tasks. Band-based routing from earlier versions becomes the tier rules; an exception record survives only when its preset is still a `light`, `standard`, or `deep` preset its role allows, and anything else waits for your decision. In Claude Code, upkeep moves an older `nhk-light` definition to Haiku, adds any missing current definition such as `nhk-audit` beside a retired `nhk-diagnosis`, and asks you to delete the retired `nhk-diagnosis` file, because upkeep never deletes files itself. Installing the updated bundle alone does not rewrite project documents.
+**Updating older workspaces.** Upkeep replaces NHK-owned whole-module defaults with the atomic contract while preserving project facts and approved exceptions. Legacy `module-implementation` / `initial-module-review` records become `task-implementation` / `initial-task-review` only for the same single task, scope, and confirmed approval. Current tiers replace legacy Bands. If a task has split, a preset has retired, or approval is unclear or expired, NHK keeps the evidence and pauses that exception. It asks you to resolve the conflict while independent work continues. In Claude Code, upkeep moves an older `nhk-light` definition to Haiku, adds any missing current definition such as `nhk-audit` beside a retired `nhk-diagnosis`, and asks you to delete the retired `nhk-diagnosis` file, because upkeep never deletes files itself. Installing the updated bundle alone does not rewrite project documents.
 
 **When fixes go in circles.** Use the selected workflow’s debugging method. The five-round limit applies to each task and the same unresolved problem across tasks. Record attempts in the original tracker or execution ledger. At the limit, reassess the cause and continue independent work.
 
-For a consequential unresolved question in either workflow, the main agent may use one fresh read-only consultation. Codex can do this during approved implementation with Astra xhigh. During recovery Claude uses its existing resumable diagnostic role. Provide the acceptance criteria, evidence, counterevidence and specific question. On Codex, the same allowance applies before and during recovery.
+For a consequential unresolved question in either workflow, the main agent may use one fresh read-only consultation. Codex can do this during approved implementation with Astra max. During recovery Claude uses its existing resumable diagnostic role. Provide the acceptance criteria, evidence, counterevidence and specific question. On Codex, the same allowance applies before and during recovery.
 
 The consultant checks source evidence, forms its own explanation, and then compares the main agent's view. It may support or overturn that view, returning evidence that explains past failures or a discriminating experiment with expected outcomes. One targeted clarification with the same consultant may address evidence, omissions, or disagreements about the original question; it shares the diagnosis allowance and adds no investigation scope. Diagnostic and clarification use are tracked against both the task and the same unresolved gap in the existing execution record; changing workers, sessions, models, commits, task names, or plans does not reset them.
 

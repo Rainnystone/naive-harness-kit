@@ -1,18 +1,11 @@
 # Implementation Planning Template
 
-## Purpose
-
-Use this template to create `implementation-planning.md`, the on-demand contract for work planned through Superpowers or Matt. Keep the chosen workflow's own planning artifacts and execution method.
-
-## Template Contract
-
+- Create `implementation-planning.md` for the governance marker's default workflow. Preserve its native artifacts and execution method.
 - Select one final shape and keep its `Workflow: Superpowers` or `Workflow: Matt` line active under `Workflow Compatibility`. Start with `# Implementation Planning` and promote the six selected headings to second level.
 - For Superpowers, keep the three Task Contract field declarations active and adapt only their right-hand placeholders.
-- Keep stable planning rules here; keep project routes in `coding-agent-guide.md` and document lifecycle in `documentation-governance.md`.
-- Load it before writing, approving or revising a plan or ticket breakdown. Generate the workspace default from the governance marker. Link the guide by literal path and load it on demand.
+- Keep project routes in `coding-agent-guide.md` and document lifecycle in `documentation-governance.md`. Link this guide by literal path and load on demand before writing, approving or revising a plan or ticket breakdown.
 
 ## Required Final Shape
-
 ### Workflow Compatibility
 
 Workflow: Superpowers
@@ -79,14 +72,13 @@ Before approval or dispatch, verify:
 - dispatch and recovery procedures route to their companions instead of being copied into the plan
 
 ## Matt Final Shape
-
 ### Workflow Compatibility
 
 Workflow: Matt
 
 - If the current workstream has a different owner, use its original spec, tickets or plan and the matching workflow section in the installed NHK package’s `references/implementation-planning-template.md`. Keep the workspace guide on its default.
 - Choose one primary workflow per workstream. Other skills may contribute without replacing the primary workflow or duplicating its artifacts.
-- Use `to-spec` for the shared spec and `to-tickets` for implementation tickets in Matt's configured tracker. Use native blocking edges where available or one Markdown file per ticket with the local tracker. Without triage, pass the configured ready-state mapping or Matt's default `ready-for-agent` to the publishing skill.
+- When planning a spec, use `to-spec` and `to-tickets` in Matt's configured tracker. Use native blocking edges where available or one Markdown file per local ticket. Without triage, pass the configured ready-state mapping or Matt's default `ready-for-agent` to the publishing skill.
 
 ### Plan Layers
 
@@ -94,13 +86,21 @@ Workflow: Matt
 
 ### Task Contract
 
-- State end-to-end behavior, observable acceptance criteria, and blocking edges on each ticket. Carry binding constraints and decisions through pointers to the spec and ticket.
+- State end-to-end behavior, observable acceptance criteria, and blocking edges on each ticket. Link to shared decisions.
 
 ### Dependencies and Execution
 
-- For a local tracker, give each helper read access to the spec and ticket in their authoritative checkout, including untracked files. The primary thread owns tracker updates.
-- Give `implement-spec` the spec and ticket references. Use separate branches and isolated worktrees, one of each per ticket. Independent tickets with resolved blockers may run concurrently when write boundaries are safe. Use Matt's `tdd` for each ticket, then merge its result into the integration branch before unblocking dependent tickets.
-- Keep ticket state in the configured tracker and link to it from NHK workstream records. Apply `worker-policy.md` for dispatch and review choices and `execution-recovery.md` when its triggers fire.
+- With `implement`, handle a small change or named ticket in the current session. For manual ticket sequences, start a fresh context per ticket.
+- Use `tdd` at agreed public interfaces. For `implement`, verify and commit before review. Run `code-review` on this change and commit fixes separately.
+- Keep ticket state in the configured tracker and link to it from NHK records. Only the main thread updates it.
+- Apply `worker-policy.md` for dispatch and review, `execution-recovery.md` only on its triggers.
+- Schedule the whole spec only when the user selects `implement-spec`.
+  - The main thread checks tracker dependencies. Verify prerequisites have merged and passed acceptance on the integration branch and external dependencies are resolved. An open PR alone never blocks downstream work.
+  - Confirm each worker can read the authoritative spec, ticket and required fixtures, including untracked files. Give pointers, goal, interfaces, write limits, constraints, test commands and expected evidence.
+  - Assign each ready ticket to a fresh implementer subagent in a new context. Use separate branches and isolated worktrees based on the integration branch.
+  - Run independent ready tickets concurrently only with isolated writes, state, artifacts, services and verification resources.
+  - Implementers use `tdd` directly and own all hands-on work, including debugging. Merge the integration tip into each ticket branch before reporting changes and test results.
+  - A merger subagent merges each result into the integration branch. The main thread verifies integration and acceptance, then rechecks readiness.
 
 ### Wide Changes
 
@@ -108,9 +108,7 @@ Workflow: Matt
 
 ### Plan Review
 
-- Check spec coverage, slice size, acceptance criteria, and blocking edges before execution. Run Matt's `code-review` on the integration branch for Standards and Spec, then verify integrated acceptance before closing tickets.
+- Check spec coverage, slice size, acceptance criteria and blockers first. For `implement-spec`, run `code-review` for Standards and Spec on the integration branch after all tickets merge. If findings arise, one fresh implementer fixes and verifies them together. Verify integrated acceptance before closing tickets.
 
 ## Final Check
-
-- The generated file is at most 80 lines and has exactly the six required second-level headings.
-- No template prompt, placeholder, model catalog, repository map, active status, or duplicated execution workflow remains.
+- Keep the six required second-level headings and at most 80 lines. Omit prompts, placeholders, model catalogs, repository maps, active status and duplicate workflows.

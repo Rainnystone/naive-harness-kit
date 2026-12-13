@@ -88,10 +88,10 @@ LEGACY_CODEX_PRESET_LADDER = (
 )
 
 CODEX_TIER_LINES = (
-    "`light`: GPT-6.1 Terra xhigh.",
-    "`standard`: GPT-6.2 Sol xhigh.",
-    "`deep`: GPT-6.2 Sol xhigh.",
-    "`audit`: GPT-6.2 Sol xhigh.",
+    "`light`: GPT-6.2 Sol xhigh.",
+    "`standard`: GPT-6.3 Astra high; GPT-6.2 Sol xhigh.",
+    "`deep`: GPT-6.3 Astra xhigh.",
+    "`audit`: GPT-6.3 Astra xhigh.",
 )
 
 STANDARD_TIER_CLAUSE = (
@@ -208,7 +208,7 @@ def literal_routing_record_cases():
     record = records[0]
     yield record, "Whole modules may use GPT-6 Astra low.", None, 1
     yield record, "Use GPT-6 Astra xhigh for ordinary implementation.", None, 1
-    yield record, "", ("GPT-6.1 Terra xhigh", "GPT-6.1 Terra high"), 1
+    yield record, "", ("GPT-6.3 Astra xhigh", "GPT-6.3 Astra high"), 1
     yield human_routing_exception(approval="decisions/gpt-6-astra-low.md"), "", None, 1
     yield human_routing_exception(preset="GPT-6 Astra max"), "", None, 1
     yield human_routing_exception(preset="GPT-6 Astra medium"), "", None, 1
@@ -429,6 +429,31 @@ class SourceValidationTests(ValidatorTestCase):
             return (ROOT / "references" / "worker-policy-template.md").read_text(encoding="utf-8")
         return worker_policy_text()
 
+    def test_worker_acceptance_is_required_in_common_dispatch(self) -> None:
+        rule = (
+            "- Verify worker reports against the request, actual changes and test results. "
+            "Finish omitted work through the selected workflow."
+        )
+        for source in (False, True):
+            content = self.worker_policy_input(source)
+            heading = "### Codex Routing" if source else "## Codex Routing"
+            missing = content.replace(rule, "")
+            for case, broken in (
+                ("missing", missing),
+                ("Codex only", missing.replace(heading, f"{heading}\n\n{rule}")),
+                ("uncounted fix", content.replace(
+                    "Count fixes after failed acceptance checks as repair rounds.", "Retry failed tests indefinitely.",
+                )),
+                ("initial TDD counted", content.replace(
+                    "Initial TDD work uses none.", "Count the first red test too.",
+                )),
+                ("missing stop", content.replace(" and user stop requests.", ".")),
+            ):
+                with self.subTest(source=source, case=case):
+                    result = self.check_worker_policy(broken, source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Dispatch Contract", result.stdout)
+
     def test_worker_policy_rejects_parallel_sdd_and_globally_serial_implementation(self) -> None:
         for source in (False, True):
             content = self.worker_policy_input(source)
@@ -467,6 +492,22 @@ class SourceValidationTests(ValidatorTestCase):
                     result = self.check_worker_policy(policy, source)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_codex_dispatch_keeps_role_context_and_authority_explicit(self) -> None:
+        for source in (False, True):
+            policy = self.worker_policy_input(source)
+            for rule in (
+                "Name the role, tier, model and effort.",
+                "Report missing settings without inheriting or switching presets.",
+                "Narrow oversized handoffs first.",
+                "Never automatically dispatch Ultra or Persistent.",
+                "Initial reviews exclude the `light` tier.",
+            ):
+                with self.subTest(source=source, rule=rule):
+                    self.assertIn(rule, policy)
+                    result = self.check_worker_policy(policy.replace(rule, "", 1), source)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Codex Routing is missing", result.stdout)
+
     def test_worker_policy_limits_luna_to_an_explicit_current_run_batch(self) -> None:
         permission = (
             "A qualifying mechanical batch may use runtime-supported Luna only if the human "
@@ -497,6 +538,20 @@ class SourceValidationTests(ValidatorTestCase):
     def test_active_source_and_final_reject_extra_astra_permissions(self) -> None:
         for grant in (
             "Use GPT-6.2 Astra xhigh for implementation.",
+            "Use GPT-6.3 Astra max for implementation.",
+            "Use `gpt-6.3-astra` max for coding.",
+            "Use Astra max for coding.",
+            "Use persistent for all coding.",
+            "Always prefer Luna.",
+            "Give Ultra to workers.",
+            "Prefer Persistent over Sol.",
+            "Pick Terra as fallback.",
+            "Automatically dispatch Ultra.",
+            "Select Persistent automatically.",
+            "Persistent handles all coding.",
+            "Use Persistent mode for all coding.",
+            "Always run in Persistent mode.",
+            "Ultra is automatically dispatched.",
             "Use `gpt-6.2-astra` for final review.",
             "The independent consultant may write files after reporting.",
             "For ordinary uncertainty, always consult another agent.",
@@ -631,6 +686,7 @@ class SourceValidationTests(ValidatorTestCase):
     def test_source_requires_workflow_specific_lifecycle_contracts(self) -> None:
         cases = (
             ("welcome-to-nhk/SKILL.md", "A glossary by itself does not identify the workflow."),
+            ("welcome-to-nhk/SKILL.md", "Resolve ownership from the actual records"),
             ("welcome-to-nhk/SKILL.md", "Check only capabilities required by the selected route and workstream."),
             ("nhk-bootstrap/SKILL.md", "Create the archive foundation only when the workspace default is Superpowers."),
             ("nhk-upkeep/SKILL.md", "A changed workspace default applies to the next workstream."),
@@ -645,6 +701,34 @@ class SourceValidationTests(ValidatorTestCase):
                 result = run_cli("--root", root)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("workflow lifecycle", result.stdout.lower())
+
+    def test_inactive_rules_cannot_govern_resumption_or_archive(self) -> None:
+        for skill, rule in (
+            ("welcome-to-nhk", "Resolve ownership from the actual records."),
+            ("welcome-to-nhk", "Migration requires a separate explicit decision."),
+            ("welcome-to-nhk", "Carry over dependencies, approvals, task and gap counts"),
+            ("nhk-upkeep", "A changed workspace default applies to the next workstream."),
+            ("nhk-archive", "Readiness and verification requests are read-only."),
+            ("nhk-archive", "evidence that all required checks passed"),
+            ("nhk-archive", "Archive only with the human’s explicit approval for this workstream."),
+            ("nhk-archive", "Use the owning workflow even when the workspace default differs."),
+            ("nhk-archive", "If workspace rules override ownership or require removal before verification, "
+                            "report the conflict and leave this workstream untouched."),
+            ("nhk-archive", "Reuse the existing identity, row, archive date and destination on retry."),
+            ("nhk-archive", "Keep local sources and tracking in place."),
+            ("nhk-archive", "Reuse matching staged copies even after interruption before indexing."),
+            ("nhk-archive", "Never overwrite unrelated material."),
+            ("nhk-archive", "Once the copies and index are verified"),
+            ("nhk-archive", "only when other work no longer needs them"),
+        ):
+            with self.subTest(skill=skill, rule=rule):
+                root = self.make_source_fixture()
+                path = root / skill / "SKILL.md"
+                path.write_text(path.read_text().replace(rule, f"<!-- {rule} -->", 1))
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"{skill}/SKILL.md workflow lifecycle", result.stdout)
+                self.assertIn(rule, result.stdout)
 
     def test_upkeep_requires_installed_contract_reconciliation(self) -> None:
         cases = (
@@ -749,6 +833,26 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("shared verbatim", result.stdout.lower())
 
+    def test_matching_templates_require_active_completion_rule(self) -> None:
+        rule = (
+            "During authorized implementation, resolve uncertainty, finish unblocked "
+            "work through verification, and report specific blockers."
+        )
+        for replacement in (
+            "During authorized implementation, resolve engineering uncertainty and "
+            "take the next in-scope action through verification.",
+            f"<!-- {rule} -->",
+        ):
+            with self.subTest(replacement=replacement):
+                root = self.make_source_fixture()
+                for name in ("AGENTS-template.md", "CLAUDE-template.md"):
+                    path = root / "references" / name
+                    text = path.read_text(encoding="utf-8")
+                    path.write_text(text.replace(rule, replacement), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("Blockers and Human Approval", result.stdout)
+
     def test_instruction_templates_require_all_conditional_companion_routes(self) -> None:
         cases = (
             (
@@ -826,6 +930,24 @@ class SourceValidationTests(ValidatorTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(str(limit), result.stdout)
 
+    def test_source_preserves_explicit_matt_skill_selection(self) -> None:
+        for file, rule in (
+            ("welcome-to-nhk/SKILL.md", "Reuse an explicit selection for this work"),
+            ("references/dependency-setup.md", "disable-model-invocation: true"),
+            ("README.md", "`implement`"),
+            ("README_CN.md", "`implement-spec`"),
+        ):
+            with self.subTest(file=file):
+                root = self.make_source_fixture()
+                path = root / file
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(rule, text)
+                path.write_text(text.replace(rule, "reinstall"), encoding="utf-8")
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(file, result.stdout)
+                self.assertIn(rule, result.stdout)
+
     def test_planning_template_requires_final_contract(self) -> None:
         for token in (*PLANNING_GUIDE_HEADINGS, "80 lines"):
             with self.subTest(token=token):
@@ -850,6 +972,7 @@ class SourceValidationTests(ValidatorTestCase):
             ("isolated worktrees", "Matt"),
             ("configured ready-state mapping", "Matt"),
             ("including untracked files", "Matt"),
+            ("after all tickets merge", "Matt"),
             ("has a different owner", "Superpowers"),
         ):
             with self.subTest(token=token):
@@ -879,6 +1002,22 @@ class SourceValidationTests(ValidatorTestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Document Roles", result.stdout)
         self.assertIn("worker-policy.md", result.stdout)
+
+    def test_governance_template_keeps_workstream_ownership_on_archive(self) -> None:
+        for policy, unsafe in (
+            ("A workstream keeps its owning workflow when the default changes.", "Archive using the current default."),
+            ("Matt indexes originals in place.", "Remove original tickets after indexing."),
+            ("Superpowers verifies copies and index before any move.", "Delete originals before verification."),
+        ):
+            with self.subTest(policy=policy):
+                root = self.make_source_fixture()
+                path = root / "references" / "documentation-governance-template.md"
+                text = path.read_text()
+                self.assertIn(policy, text)
+                path.write_text(text.replace(policy, unsafe) + "\n" + policy)
+                result = run_cli("--root", root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("Archive Transition Invariants", result.stdout)
 
     def test_review_source_alias_and_class_conflicts(self) -> None:
         cases = (
@@ -930,6 +1069,7 @@ class SourceValidationTests(ValidatorTestCase):
     def test_review_source_human_routing_exception_records(self) -> None:
         for heading, record, expected in (
             ("### Codex Routing", human_routing_exception(), 0),
+            ("### Codex Routing", human_routing_exception(role="initial-task-review", preset="GPT-6.2 Sol xhigh"), 0),
             ("### Dispatch Contract", human_routing_exception(), 1),
             ("## Template Contract", human_routing_exception(), 1),
             ("## Final Check", human_routing_exception(), 1),
@@ -941,6 +1081,15 @@ class SourceValidationTests(ValidatorTestCase):
             path.write_text(path.read_text().replace(heading, heading + "\n" + record, 1))
             result = run_cli("--root", root)
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def test_initial_review_exception_needs_a_standard_or_deep_preset(self) -> None:
+        record = human_routing_exception(role="initial-task-review", preset="GPT-6.1 Terra xhigh")
+        root = self.make_source_fixture()
+        path = root / "references" / "worker-policy-template.md"
+        path.write_text(path.read_text().replace("### Codex Routing", "### Codex Routing\n" + record, 1))
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("initial-task-review requires a preset from standard or deep", result.stdout)
 
     def test_review_source_literal_record_data_is_not_policy(self) -> None:
         for record, adjacent, drift, expected in literal_routing_record_cases():
@@ -1008,6 +1157,9 @@ class SourceValidationTests(ValidatorTestCase):
 
     def test_worker_policy_source_contract_fails(self) -> None:
         mutations = (
+            ("Resolve invalid revisions or an empty change before dispatch", "Proceed with an empty diff"),
+            ("discard stale approvals", "carry over earlier approvals"),
+            ("Skipped or unrun checks never pass", "Skipped checks count as passes"),
             (
                 CODEX_TIER_LINES[0],
                 "`light`: GPT-5.6 Luna max.",
@@ -1039,7 +1191,7 @@ class SourceValidationTests(ValidatorTestCase):
         path.write_text(
             path.read_text(encoding="utf-8").replace(
                 CODEX_TIER_LINES[2],
-                CODEX_TIER_LINES[2].replace("GPT-6.2 Sol xhigh", "GPT-6 Astra max"),
+                "`deep`: GPT-6.3 Astra max.",
                 1,
             ),
             encoding="utf-8",
@@ -1053,12 +1205,22 @@ class SourceValidationTests(ValidatorTestCase):
             (CODEX_TIER_LINES[0], "`light`: GPT-6 Luna max."),
             (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra high."),
             (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra max."),
-            ("`gpt-6.1-terra`", "`gpt-6-luna`"),
+            ("`gpt-6.2-sol`", "`gpt-6.1-terra`"),
+            (CODEX_TIER_LINES[0], "`light`: GPT-6.1 Terra xhigh."),
             (CODEX_TIER_LINES[1], "`standard`: GPT-6.1 Sol xhigh."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.2 Sol xhigh."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.3 Astra high."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.2 Sol xhigh; GPT-6.3 Astra high."),
+            (CODEX_TIER_LINES[1], "`standard`: GPT-6.3 Astra high.\n- `standard`: GPT-6.2 Sol xhigh."),
+            ("default to GPT-6.3 Astra high", "default to GPT-6.2 Sol xhigh"),
+            ("an explicit cost limit favors Sol", "the repository has many files"),
             (CODEX_TIER_LINES[2], "`deep`: GPT-6 Astra xhigh."),
             (CODEX_TIER_LINES[3], "`audit`: GPT-6.2 Astra xhigh."),
             ("`gpt-6.2-sol`", "`gpt-6.1-sol`"),
-            ("`gpt-6.2-astra`", "`gpt-6-astra`"),
+            ("`gpt-6.3-astra`", "`gpt-6.2-astra`"),
+            ("GPT-6.3 Astra max", "GPT-6.2 Astra xhigh"),
+            (CODEX_TIER_LINES[2], "`deep`: GPT-6.2 Sol xhigh."),
+            (CODEX_TIER_LINES[3], "`audit`: GPT-6.2 Sol xhigh."),
         )
         for current, superseded in mutations:
             with self.subTest(superseded=superseded):
@@ -1202,7 +1364,7 @@ class SourceValidationTests(ValidatorTestCase):
                 for name in names:
                     path = root / name
                     paragraphs = path.read_text(encoding="utf-8").split("\n\n")
-                    guidance = [p for p in paragraphs if "GPT-6.2 Astra" in p]
+                    guidance = [p for p in paragraphs if "GPT-6.3 Astra" in p]
                     self.assertEqual(len(guidance), 1)
                     paragraphs.remove(guidance[0])
                     path.write_text("\n\n".join(paragraphs), encoding="utf-8")
@@ -1211,27 +1373,59 @@ class SourceValidationTests(ValidatorTestCase):
                 for name in names:
                     self.assertIn(f"{name}: missing required fact", result.stdout)
 
+    def assert_readme_fact_required(self, name: str, required: str, replacement: str = "REMOVED") -> None:
+        root = self.make_source_fixture()
+        path = root / name
+        content = path.read_text(encoding="utf-8")
+        self.assertIn(required, content)
+        path.write_text(content.replace(required, replacement, 1), encoding="utf-8")
+        result = run_cli("--root", root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"{name}: missing required fact", result.stdout)
+
     def test_readme_main_thread_guidance_drift_fails(self) -> None:
         cases = (
-            ("README.md", "we suggest GPT-6.2 Astra xhigh", "we suggest another available model"),
+            ("README.md", "we suggest GPT-6.3 Astra high", "we suggest another available model"),
             ("README.md", "human-facing suggestion only", "mandatory main-thread policy"),
             ("README.md", "You choose the main-thread model and effort", "NHK chooses the main-thread model and effort"),
             ("README.md", "NHK worker permissions do not depend on that choice", "NHK worker permissions depend on that choice"),
-            ("README_CN.md", "建议使用 GPT-6.2 Astra xhigh", "建议考虑其他可用型号"),
+            ("README_CN.md", "建议使用 GPT-6.3 Astra high", "建议考虑其他可用型号"),
             ("README_CN.md", "这只是给使用者的建议", "这是强制的主线程规则"),
             ("README_CN.md", "主线程型号和 effort 由你选择", "主线程型号和 effort 由 NHK 选择"),
             ("README_CN.md", "NHK 的 worker 权限不依赖该选择", "NHK 的 worker 权限依赖该选择"),
         )
         for name, required, replacement in cases:
             with self.subTest(name=name, required=required):
+                self.assert_readme_fact_required(name, required, replacement)
+
+    def test_readme_preset_drift_fails(self) -> None:
+        cases = (
+            ("README.md", "`standard` defaults to Astra high"),
+            ("README.md", "Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol"),
+            ("README.md", "`light` uses Sol xhigh"),
+            ("README.md", "`deep` and read-only `audit` use Astra xhigh"),
+            ("README.md", "Astra max is reserved for a single read-only consultation"),
+            ("README.md", "NHK never dispatches Ultra or Persistent automatically"),
+            ("README_CN.md", "`standard` 默认用 Astra high"),
+            ("README_CN.md", "需要同时阅读大量材料，或明确的费用限制让 Sol 更合适时，可选 Sol xhigh"),
+            ("README_CN.md", "`light` 使用 Sol xhigh"),
+            ("README_CN.md", "`deep` 和只读 `audit` 使用 Astra xhigh"),
+            ("README_CN.md", "Astra max 只用于一次只读咨询"),
+            ("README_CN.md", "NHK 不会自动派发 Ultra 或 Persistent"),
+        )
+        for name, required in cases:
+            with self.subTest(name=name, required=required):
+                self.assert_readme_fact_required(name, required)
+
+    def test_readme_only_versions_the_main_thread_suggestion(self) -> None:
+        for route in ("GPT-6.2 Astra xhigh", "GPT-6.3 Astra high", "GPT-6.3 Astra max"):
+            with self.subTest(route=route):
                 root = self.make_source_fixture()
-                path = root / name
-                content = path.read_text(encoding="utf-8")
-                self.assertIn(required, content)
-                path.write_text(content.replace(required, replacement, 1), encoding="utf-8")
+                path = root / "README.md"
+                path.write_text(path.read_text() + f"\nUse {route} for coding.\n")
                 result = run_cli("--root", root)
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn(f"{name}: missing required fact", result.stdout)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("README.md: forbidden versioned model", result.stdout)
 
     def test_readme_routing_and_claude_loading_drift_fails(self) -> None:
         root = self.make_source_fixture()
@@ -1386,8 +1580,11 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
             "same single task, scope, and confirmed approval",
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
-            "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
-            "its role remains permitted for that tier",
+            "retired Terra, GPT-6.1 Sol, GPT-6 Astra and GPT-6.2 Astra",
+            "Sol approved only for `deep` cannot move to `standard` or authorize Astra.",
+            "its role and preset still match an originally approved ordinary tier",
+            "Never transfer approval across tiers or presets",
+            "retain the evidence and suspend only the affected exception",
         ):
             with self.subTest(phrase=phrase):
                 root = self.make_source_fixture()
@@ -1405,7 +1602,7 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 "Reconcile atomic task sizing, planning detail",
                 "Preserve completed and in-flight task identities and progress",
                 "without resetting acceptance-gap counts",
-                "Follow the worker-policy template migration contract for legacy module-role records",
+                "Follow the worker-policy template migration contract for legacy module-role records and tier changes",
             ):
                 with self.subTest(skill=skill, required=required):
                     root = self.make_source_fixture()
@@ -1478,11 +1675,53 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                 result = run_cli("--final", self.write_final(content), "--kind", "execution-recovery")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_terra_project_facts_are_not_routes(self) -> None:
+    def test_worker_routes_and_project_facts_in_source_and_final_guides(self) -> None:
+        for note, expected in (
+            ("Codex workers can run on Ultra.", 1),
+            ("The storefront runs on Ultra.", 0),
+            ("Persistent workers poll the queue.", 0),
+            ("A persistent worker processes orders.", 0),
+            ("Use persistent workers to poll the queue.", 0),
+            ("Set the model to Persistent.", 1),
+            ("Allow Persistent workers.", 1),
+            ("Use Persistent workers for all coding.", 1),
+            ("Persistent workers are allowed for coding.", 1),
+            ("Dispatch Persistent workers for coding.", 1),
+        ):
+            for kind, heading, guide in (
+                ("worker-policy", "Codex Routing", worker_policy_text()),
+                ("execution-recovery", "Independent Diagnosis", execution_recovery_text()),
+            ):
+                root = self.make_source_fixture()
+                path = root / "references" / f"{kind}-template.md"
+                marker = f"### {heading}"
+                path.write_text(path.read_text().replace(marker, f"{marker}\n\n- {note}", 1))
+                for mode, args in (
+                    ("--root", (root,)),
+                    ("--final", (self.write_final(guide + "\n" + note), "--kind", kind)),
+                ):
+                    with self.subTest(mode=mode, kind=kind, note=note):
+                        result = run_cli(mode, *args)
+                        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                        if expected:
+                            self.assertIn("routing", result.stdout)
+
+    def test_model_names_in_project_facts_are_not_routes(self) -> None:
         for fact in (
             "The project name is Terra.",
             "Terra stores customer records.",
             "The Terra endpoint returns JSON.",
+            "Use persistent stores for pending orders.",
+            "The project name is Astra. Sol and Luna store customer records.",
+            "Persistent storage is enabled for the Ultra plan.",
+            "Sol handles billing data. Use persistent data stores.",
+            "Prefer persistent storage. Give Ultra subscribers a receipt.",
+            "Use persistent in-memory caching.",
+            "Customers can choose Ultra for free shipping.",
+            "Workers help customers choose Ultra for free shipping.",
+            "Helpers must use persistent in-memory caching.",
+            "Members prefer Luna for travel.",
+            "Astra can import receipts.",
         ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
@@ -1495,8 +1734,21 @@ class AtomicRoutingRegressionTests(ValidatorTestCase):
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_terra_model_selections_remain_routes(self) -> None:
-        for selection in ("Use Terra.", "Dispatch Terra.", "Model: Terra.", "Terra xhigh."):
+    def test_model_selections_remain_routes(self) -> None:
+        for selection in (
+            "Use Terra.", "Dispatch Terra.", "Model: Terra.", "Terra xhigh.",
+            "Model: Persistent.", "Route to Ultra.", "Luna is approved for coding.",
+            "Use Astra as fallback.", "Sol xhigh.", "Dispatch Persistent for diagnosis.",
+            "Automatically assign workers to Ultra.", "Set the model to Persistent.",
+            "Always route workers to Luna.",
+            "The main thread must use Persistent for all work.",
+            "The orchestrator must choose Ultra for all coding.",
+            "Assign subagents to Luna.", "Default all workers to Ultra.",
+            "Please use Ultra for all development.", "Never use Sol.", "Do not use Sol.",
+            "Workers shall use Ultra.", "Workers may only use Persistent.",
+            "Workers must only use Ultra.", "Helpers must use Ultra.",
+            "Workers are required to use Persistent.",
+        ):
             for kind, content in (
                 ("worker-policy", worker_policy_text()),
                 ("execution-recovery", execution_recovery_text()),
@@ -1627,8 +1879,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_authorized_implementation_cannot_end_on_routine_uncertainty(self) -> None:
         base = assemble_standalone(ROOT / "references/AGENTS-template.md", "simple")
-        damaged = base.replace("resolve engineering uncertainty and take the next in-scope action",
-                               "ask the user about each engineering decision before proceeding")
+        damaged = base.replace("resolve uncertainty", "ask the user about each engineering decision")
         self.assertNotEqual(base, damaged)
         result = run_cli("--final", self.write_final(damaged), "--kind", "agents", "--mode", "standalone")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -1834,7 +2085,7 @@ class FinalValidationTests(ValidatorTestCase):
 
     def test_matt_planning_guide_uses_native_artifacts_and_allows_other_skill_references(self) -> None:
         text = planning_guide_text(workflow="Matt")
-        for token in ("`to-spec`", "`to-tickets`", "`implement-spec`", "`code-review`", "isolated worktrees"):
+        for token in ("`to-spec`", "`to-tickets`", "`implement`", "`implement-spec`", "`code-review`", "isolated worktrees"):
             self.assertIn(token, text)
         for token in ("Superpowers", "Task N", "**Files:**", "concrete TDD steps", "**Worker class:**"):
             self.assertNotIn(token, text)
@@ -1842,11 +2093,77 @@ class FinalValidationTests(ValidatorTestCase):
         result = run_cli("--final", self.write_final(content), "--kind", "planning-guide")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_matt_tickets_cannot_be_assigned_a_second_execution_workflow(self) -> None:
+    def assert_matt_planning_rule(self, rule: str, *, valid: bool) -> None:
         guide = planning_guide_text(workflow="Matt")
-        result = run_cli("--final", self.write_final(guide + "\nRun Superpowers SDD for every Matt ticket."),
-                         "--kind", "planning-guide")
-        self.assertEqual(result.returncode, 1, result.stdout)
+        root = self.make_source_fixture()
+        path = root / "references" / "implementation-planning-template.md"
+        path.write_text(path.read_text().replace("Workflow: Matt\n", f"Workflow: Matt\n\n- {rule}\n"))
+        for mode, args in (
+            ("--root", (root,)),
+            ("--final", (self.write_final(guide + "\n" + rule), "--kind", "planning-guide")),
+        ):
+            with self.subTest(mode=mode, rule=rule):
+                result = run_cli(mode, *args)
+                self.assertEqual(result.returncode, 0 if valid else 1, result.stdout + result.stderr)
+                if not valid:
+                    self.assertIn("orchestration", result.stdout)
+
+    def test_matt_manual_ticket_sessions_are_scoped_to_their_clause(self) -> None:
+        manual = "With `implement`, the main thread implements each ticket in a fresh session."
+        delegated = manual.replace("`implement`", "`implement-spec`")
+        self.assert_matt_planning_rule(manual, valid=True)
+        self.assert_matt_planning_rule(
+            f"{manual} With `implement-spec`, the main thread verifies every ticket.", valid=True,
+        )
+        self.assert_matt_planning_rule(
+            "For `implement`, the main thread implements every Matt ticket in a fresh context.", valid=True,
+        )
+        for rule in (
+            delegated,
+            "The main thread implements each ticket in a fresh session.",
+            "With `implement`, the main thread implements each ticket.",
+            "With `implement`, the main thread implements all tickets in a fresh session.",
+            f"{manual} {delegated}",
+            f"{manual[:-1]}; the main thread debugs every ticket.",
+        ):
+            self.assert_matt_planning_rule(rule, valid=False)
+
+    def test_matt_tickets_cannot_be_assigned_a_second_execution_workflow(self) -> None:
+        for rule in (
+            "Run Superpowers SDD for every Matt ticket.",
+            "Each Matt ticket must use Superpowers SDD.",
+            "All ready tickets require Superpowers SDD.",
+            "Superpowers SDD is required for every Matt ticket.",
+        ):
+            with self.subTest(rule=rule):
+                self.assert_matt_planning_rule(rule, valid=False)
+
+    def test_matt_spec_cannot_route_all_ticket_work_to_the_orchestrator(self) -> None:
+        guide = planning_guide_text(workflow="Matt")
+        for extra in (
+            "The orchestrator implements and debugs every ticket.",
+            "The orchestrator always implements and debugs every ticket directly.",
+            "The main thread must always implement each Matt ticket.",
+            "In `implement-spec`, the main thread must debug each Matt ticket.",
+            "For `implement-spec`, the main thread implements all ready tickets.",
+            "The orchestrator debugs every ready Matt ticket.",
+            "Have the main agent implement all tickets itself.",
+            "The coordinator handles implementation and debugging for every ticket.",
+        ):
+            with self.subTest(extra=extra):
+                self.assert_matt_planning_rule(extra, valid=False)
+
+        for fact in (
+            "With `implement`, the main thread may implement one named ticket.",
+            "With `implement`, the main thread always debugs the selected ticket.",
+            "The report orchestrator implements the export interface.",
+            "The main thread verifies every ticket after the implementer debugs it.",
+            "Each Matt ticket records whether the project supports Superpowers SDD.",
+        ):
+            with self.subTest(fact=fact):
+                result = run_cli("--final", self.write_final(guide + "\n" + fact),
+                                 "--kind", "planning-guide")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_matt_planning_guide_requires_active_workflow_and_native_contract(self) -> None:
         text = planning_guide_text(workflow="Matt")
@@ -1856,6 +2173,20 @@ class FinalValidationTests(ValidatorTestCase):
             ("Workflow: Matt", "Workflow: Superpowers", "Workflow Compatibility"),
             ("vertical slice", "component", "Plan Layers"),
             ("observable acceptance criteria", "completion", "Task Contract"),
+            ("current session", "a separate worktree", "Dependencies and Execution"),
+            ("agreed public interfaces", "private helpers", "Dependencies and Execution"),
+            ("commit before review", "commit after review", "Dependencies and Execution"),
+            ("on this change", "on the whole spec", "Dependencies and Execution"),
+            ("fresh context per ticket", "shared conversation", "Dependencies and Execution"),
+            ("user selects `implement-spec`", "a spec exists", "Dependencies and Execution"),
+            ("required fixtures", "committed fixtures only", "Dependencies and Execution"),
+            ("fresh implementer", "shared implementer", "Dependencies and Execution"),
+            ("including debugging", "except debugging", "Dependencies and Execution"),
+            ("merger subagent", "main thread", "Dependencies and Execution"),
+            ("merged and passed acceptance", "been reported done", "Dependencies and Execution"),
+            ("external dependencies are resolved", "external dependencies are listed", "Dependencies and Execution"),
+            ("verification resources", "folder names", "Dependencies and Execution"),
+            ("Only the main thread updates it", "Every worker updates it", "Dependencies and Execution"),
             ("isolated worktrees", "one shared checkout", "Dependencies and Execution"),
             ("configured ready-state mapping", "call setup", "Workflow Compatibility"),
             ("including untracked files", "only committed files", "Dependencies and Execution"),
@@ -1863,6 +2194,9 @@ class FinalValidationTests(ValidatorTestCase):
             ("Keep ticket state in the configured tracker", "Duplicate ticket state in a separate ledger", "Dependencies and Execution"),
             ("verifiable batches", "one step", "Wide Changes"),
             ("Standards and Spec", "Standards alone", "Plan Review"),
+            ("after all tickets merge", "after each ticket", "Plan Review"),
+            ("If findings arise", "Even without findings", "Plan Review"),
+            ("one fresh implementer", "the original ticket workers", "Plan Review"),
         ):
             with self.subTest(original=original, replacement=replacement):
                 self.assertIn(original, text)
@@ -1910,6 +2244,9 @@ class FinalValidationTests(ValidatorTestCase):
             human_routing_exception(preset="GPT-6 Astra xhigh"),
             human_routing_exception(preset="GPT-6.1 Sol xhigh"),
             human_routing_exception(preset="GPT-6.2 Astra xhigh"),
+            human_routing_exception(preset="GPT-6.3 Astra max"),
+            human_routing_exception(preset="GPT-6.1 Terra xhigh"),
+            human_routing_exception(preset="Persistent"),
             human_routing_exception(role="independent-consultation"),
             human_routing_exception(preset="Ultra"),
             human_routing_exception(preset="GPT-6 Luna max"),
@@ -1934,7 +2271,10 @@ class FinalValidationTests(ValidatorTestCase):
             human_routing_exception(target="计费模块", scope="src/计费/", approval="decisions/计费.md#批准"),
             human_routing_exception(target="billing-project"),
             human_routing_exception(role='initial-task-review'),
-            human_routing_exception(role="scoped-re-review", preset="GPT-6.1 Terra xhigh"),
+            human_routing_exception(role="scoped-re-review", preset="GPT-6.2 Sol xhigh"),
+            human_routing_exception(role="initial-task-review", preset="GPT-6.3 Astra high"),
+            human_routing_exception(role="initial-task-review", preset="GPT-6.3 Astra xhigh"),
+            human_routing_exception(role="task-implementation", preset="GPT-6.3 Astra xhigh"),
             human_routing_exception(role="local-fix", preset="GPT-6.2 Sol xhigh"),
         ):
             text = worker_policy_text().replace("## Codex Routing", "## Codex Routing\n" + record, 1)
@@ -2155,8 +2495,43 @@ class FinalValidationTests(ValidatorTestCase):
                 "Dispatch Contract",
             ),
             (
+                "In Matt `implement-spec` only",
+                "In either Matt mode",
+                "Dispatch Contract",
+            ),
+            (
+                "When delegation is optional",
+                "Even when the workflow requires delegation",
+                "Claude Routing",
+            ),
+            (
                 "independent read-only Standards and Spec reviewers in parallel",
                 "an independent read-only reviewer issuing one combined verdict",
+                "Review Gates",
+            ),
+            (
+                "in-scope untracked file contents",
+                "untracked filenames only",
+                "Review Gates",
+            ),
+            (
+                "from the merge base",
+                "from the moving branch tip",
+                "Review Gates",
+            ),
+            (
+                "Recheck scope, snapshot and evidence before acceptance",
+                "Recheck only HEAD before acceptance",
+                "Review Gates",
+            ),
+            (
+                "mark Spec unassessed",
+                "mark Spec passed",
+                "Review Gates",
+            ),
+            (
+                "without per-task subagent reviews",
+                "with per-task subagent reviews",
                 "Review Gates",
             ),
             (
@@ -2180,8 +2555,13 @@ class FinalValidationTests(ValidatorTestCase):
                 "Capability Tiers",
             ),
             (
-                "Initial reviews still exclude the `light` preset.",
-                "Initial reviews may use any preset.",
+                "Initial reviews exclude the `light` tier.",
+                "Initial reviews may use any tier.",
+                "Codex Routing",
+            ),
+            (
+                "listed for that tier and approved for this target, scope, role, and tier",
+                "listed for any tier and approved for this target, scope, and role",
                 "Codex Routing",
             ),
             (
@@ -2295,7 +2675,7 @@ class FinalValidationTests(ValidatorTestCase):
             """## Codex Routing
 
 - Do not use the `audit` tier for ordinary implementation.
-- GPT-6.1 Terra xhigh must not perform initial task reviews.""",
+- The `light` tier must not perform initial task reviews.""",
             1,
         ).replace(
             "## Claude Routing",
@@ -2668,6 +3048,14 @@ class FinalValidationTests(ValidatorTestCase):
         result = run_cli("--final", path, "--kind", "doc-governance")
         self.assertEqual(result.returncode, 1)
         self.assertIn("implementation-planning.md", result.stdout)
+
+    def test_governance_needs_an_active_archive_rule_beyond_examples(self) -> None:
+        document = doc_governance_text().split("## Archive Transition Invariants")[0]
+        document += "## Archive Transition Invariants\n\n> Archive without approval.\n"
+        document += "```md\nExample archive rules.\n```\n"
+        result = run_cli("--final", self.write_final(document), "--kind", "doc-governance")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Archive Transition Invariants", result.stdout)
 
     def test_doc_governance_accepts_legacy_and_explicit_workflows(self) -> None:
         legacy = doc_governance_text()

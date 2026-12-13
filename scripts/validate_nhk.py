@@ -65,7 +65,12 @@ BOOTSTRAP_HANDOFF_TOKENS = (
 SKILL_WORKFLOW_CONTRACTS = {
     "welcome-to-nhk": (
         "A glossary by itself does not identify the workflow.",
+        "Resolve ownership from the actual records.",
+        "Carry over dependencies, approvals, task and gap counts, diagnosis, clarification, recovery and stop state.",
+        "Migration requires a separate explicit decision.",
         "Check only capabilities required by the selected route and workstream.",
+        "Reuse an explicit selection for this work",
+        "Never reinstall for this reason.",
         "one workflow owns implementation and task tracking",
     ),
     "nhk-bootstrap": (
@@ -76,6 +81,20 @@ SKILL_WORKFLOW_CONTRACTS = {
     "nhk-upkeep": (
         "A changed workspace default applies to the next workstream.",
         "Reapplying upkeep to unchanged workspace state should cause no further edits.",
+    ),
+    "nhk-archive": (
+        "Readiness and verification requests are read-only.",
+        "evidence that all required checks passed",
+        "Archive only with the human’s explicit approval for this workstream.",
+        "Use the owning workflow even when the workspace default differs.",
+        "If workspace rules override ownership or require removal before verification, "
+        "report the conflict and leave this workstream untouched.",
+        "Reuse the existing identity, row, archive date and destination on retry.",
+        "Keep local sources and tracking in place.",
+        "Reuse matching staged copies even after interruption before indexing.",
+        "Never overwrite unrelated material.",
+        "Once the copies and index are verified, remove active originals only as workspace "
+        "governance requires and only when other work no longer needs them.",
     ),
 }
 
@@ -269,16 +288,22 @@ LEGACY_CODEX_PRESET_LADDER = (
     "GPT-5.6 Sol max"
 )
 
-# Capability Tiers owns every tier permission; Codex Routing only maps each tier
-# to exactly one preset.
+# Capability Tiers owns permissions. Each ordered row lists its default first.
+SOL = "GPT-6.2 Sol"
+ASTRA = "GPT-6.3 Astra"
+SOL_ID = "gpt-6.2-sol"
+ASTRA_ID = "gpt-6.3-astra"
 CODEX_TIER_PRESETS = {
-    "light": "GPT-6.1 Terra xhigh",
-    "standard": "GPT-6.2 Sol xhigh",
-    "deep": "GPT-6.2 Sol xhigh",
-    "audit": "GPT-6.2 Sol xhigh",
+    "light": (f"{SOL} xhigh",),
+    "standard": (f"{ASTRA} high", f"{SOL} xhigh"),
+    "deep": (f"{ASTRA} xhigh",),
+    "audit": (f"{ASTRA} xhigh",),
 }
-CODEX_CONSULTATION_PRESET = "GPT-6.2 Astra xhigh"
-CODEX_CONSULTATION_MODEL_ID = "gpt-6.2-astra"
+CODEX_CONSULTATION_PRESET = f"{ASTRA} max"
+CODEX_MAIN_GUIDANCE = {
+    Path("README.md"): f"Codex main thread, we suggest {ASTRA} high",
+    Path("README_CN.md"): f"Codex 主线程，建议使用 {ASTRA} high",
+}
 # Human routing exceptions may choose only ordinary tiers, never the read-only audit tier.
 CODEX_EXCEPTION_TIERS = ("light", "standard", "deep")
 # Any backticked row label in Codex Routing is a catalog row, so an extra tier
@@ -296,16 +321,37 @@ TIER_ROUTE_PATTERN = (
     rf"(?:^|\s-\s)(?:{TIER_WORDS})\s*:|"
     r"\bnhk-[\w-]+"
 )
-# Terra can also be a project name. Require model-selection syntax rather
-# than rejecting every mention in worker-policy or execution-recovery facts.
-TERRA_ROUTE_PATTERN = (
-    r"\b(?:use[sd]?|using|select\w*|choos\w*|rout\w*|dispatch\w*|assign\w*)"
-    r"\s+(?:the\s+|a\s+|an\s+)?Terra\b|"
-    r"\bTerra\s+(?:(?:at|with)\s+)?(?:models?|presets?|workers?|low|medium|high|xhigh|max|Extra\s+High)\b|"
-    r"\b(?:model|preset)\s*(?::|=|\bis\b)?\s*Terra\b"
+# These names can also describe products or project data, e.g. persistent
+# stores. Match selection, configuration or permission syntax in either guide.
+CODEX_NAMED_FAMILY = r"(?:Astra|Sol|Terra|Luna|Ultra)"
+CODEX_FAMILY = rf"(?:{CODEX_NAMED_FAMILY}|Persistent)"
+CODEX_ACTOR = r"(?:workers?|helpers?|(?:sub)?agents?|implementers?|reviewers?|main[ -]thread|orchestrator|Codex|NHK|you)"
+CODEX_SELECTION = (
+    rf"(?:the |an? )?{CODEX_FAMILY}\b"
+    # "Allow Persistent workers." ends a selection. "Use persistent workers
+    # to poll the queue" still needs evidence of a model or role below.
+    r"(?=(?: workers?)?(?:$|[.,;:!?)])| "
+    r"(?:mode|for|as|to|in|by|on|over|when|if|automatically|instead|or|and)\b(?!-))"
 )
-CODEX_ALLOWED_FAMILY_NAMES = ("GPT-6.1 Terra", "GPT-6.2 Sol")
-CODEX_ALLOWED_RUNTIME_IDS = ("gpt-6.1-terra", "gpt-6.2-sol", CODEX_CONSULTATION_MODEL_ID)
+CODEX_ROUTE_PATTERN = (
+    # Explicit assignment targets, e.g. "assign workers to ..." or "set the model to ...".
+    rf"\b(?:assign\w*|rout\w*|dispatch\w*|set\w*|switch\w*|default\w*) (?:all |the |an? )?"
+    rf"(?:{CODEX_ACTOR}|model|preset|fallback) to {CODEX_SELECTION}|"
+    # Ordinary choice verbs need a directive or a routing actor on the left.
+    rf"(?:(?:^|[.,;:!?*+-])\s*|\b{CODEX_ACTOR} (?:(?:can|may|must|shall|should|will|(?:is|are) \w+ to) )?)"
+    r"(?:(?:please|always|\w+ly|also|never|do not|not) )*"
+    rf"(?:use[sd]?|using|select\w*|choos\w*|prefer\w*|pick\w*|favou?r\w*|giv\w*|gave|run\w* (?:in|on)) {CODEX_SELECTION}|"
+    rf"\b(?:rout\w*|dispatch\w*|assign\w*|default\w*|grant\w*|switch\w*|enable\w*|allow\w*|approv\w*) "
+    rf"(?:to )?{CODEX_SELECTION}|"
+    rf"\b(?:model|preset|worker|fallback|dispatch)\s*(?::|=|\bis\b)?\s*{CODEX_FAMILY}\b|"
+    # "Persistent workers" can describe a queue. Require a configuration or
+    # permission for that phrase, while "Ultra workers" already names a route.
+    rf"\b{CODEX_NAMED_FAMILY} workers?\b|"
+    rf"\b{CODEX_FAMILY} (?:workers? )?(?:(?:at|with|is|are|is the) )?(?:models?|presets?|low|medium|high|"
+    rf"xhigh|max|Extra\s+High|authorization|approval|approved|allowed|permitted|default|fallback|"
+    rf"requires (?:human )?approval|(?:automatically )?(?:enabled|dispatch\w*)|"
+    rf"(?:(?:may|can|must) )?(?:(?:handle\w*|for) (?:all )?)?(?:coding|implement\w*|debug\w*|review\w*))\b"
+)
 CODEX_QUALIFIER_STOPWORDS = (
     "a",
     "an",
@@ -362,7 +408,7 @@ GOVERNANCE_ROLE_PATH_RES = (
 INSTRUCTION_BEHAVIOR = {
     "Execution Rules": ("Choose the simplest maintainable solution that meets acceptance without introducing avoidable technical debt.",),
     "Blockers and Human Approval": (
-        "During authorized implementation, resolve engineering uncertainty and take the next in-scope action through verification.",
+        "During authorized implementation, resolve uncertainty, finish unblocked work through verification, and report specific blockers.",
     ),
     "Git and Delivery": ("Lead with the outcome in the user’s language. Use plain words for verified results and decisions they must make.",),
 }
@@ -514,22 +560,22 @@ def require_section_text(
             issues.append(f"{label} {heading} is missing {snippet!r}")
 
 
-def codex_tier_members(line: str) -> tuple[str, list[str]] | None:
+def codex_tier_members(line: str) -> tuple[str, tuple[str, ...]] | None:
     match = CODEX_TIER_LINE_RE.match(line)
     if not match:
         return None
     raw = match.group(3).removesuffix(".")
-    return match.group(1) or match.group(2), [item.strip().removesuffix(".") for item in raw.split(";") if item.strip()]
+    return match.group(1) or match.group(2), tuple(item.strip() for item in raw.split(";"))
 
 
 def validate_exact_codex_tiers(
     codex: str, label: str, issues: list[str]
 ) -> None:
-    found: dict[str, list[str]] = {}
+    found: dict[str, list[tuple[str, ...]]] = {}
     for line in codex.splitlines():
         parsed = codex_tier_members(line)
         if parsed:
-            found.setdefault(parsed[0], []).extend(parsed[1])
+            found.setdefault(parsed[0], []).append(parsed[1])
 
     for tier in sorted(set(found) - set(CODEX_TIER_PRESETS)):
         issues.append(
@@ -540,7 +586,7 @@ def validate_exact_codex_tiers(
         if found.get(tier, []) != [expected]:
             issues.append(
                 f"{label} Codex Routing tier `{tier}` must declare the exact tier "
-                f"preset once: {expected}"
+                f"presets once, default first: {'; '.join(expected)}"
             )
 
 
@@ -548,11 +594,10 @@ def validate_codex_declared_presets(
     codex: str, label: str, issues: list[str]
 ) -> None:
     allowed_display = {
-        *(preset.lower() for preset in CODEX_TIER_PRESETS.values()),
-        *(name.lower() for name in CODEX_ALLOWED_FAMILY_NAMES),
+        *(preset.lower() for row in CODEX_TIER_PRESETS.values() for preset in row),
         CODEX_CONSULTATION_PRESET.lower(),
     }
-    allowed_runtime = {item.lower() for item in CODEX_ALLOWED_RUNTIME_IDS}
+    allowed_runtime = {SOL_ID, ASTRA_ID}
     seen: set[str] = set()
 
     for match in CODEX_DISPLAY_PRESET_RE.finditer(codex):
@@ -631,8 +676,8 @@ CONSULTATION_DECLARATIONS = {
     ],
 }
 DIAGNOSTIC_MENTION_RE = re.compile(
-    r"\b(?:Band\s+\d+|GPT-\d[\w.-]*(?:\s+\w+)?|Sonnet|Opus|Fable|Haiku|Astra|Luna|Sol|"
-    r"Extra\s+High|xhigh|max)\b|" + TIER_ROUTE_PATTERN + "|" + TERRA_ROUTE_PATTERN,
+    r"\b(?:Band\s+\d+|GPT-\d[\w.-]*(?:\s+\w+)?|Sonnet|Opus|Fable|Haiku|"
+    r"Extra\s+High|xhigh|max)\b|" + TIER_ROUTE_PATTERN + "|" + CODEX_ROUTE_PATTERN,
     re.IGNORECASE,
 )
 
@@ -674,17 +719,19 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                        'constraints.',
                        'Recursive delegation needs separate human authorization for a named '
                        'packet.',
-                       'Keep Superpowers SDD implementers sequential. Parallelize read-only work '
-                       'only when ownership, state, artifacts, services, and verification '
-                       'resources are independent.',
-                       'In the Matt Pocock workflow, independent ready tickets may run concurrently '
-                       'when the workflow and runtime support isolated write scopes and independent '
-                       'state, artifacts, services, and verification resources. Keep dependent or '
-                       'overlapping tickets sequential.',
+                       'Keep Superpowers SDD implementers sequential. Parallel read-only work '
+                       'requires independent ownership, state, artifacts, services and verification resources.',
+                       'In Matt `implement-spec` only, independent ready tickets may run concurrently '
+                       'if the runtime isolates writes, state, artifacts, services and verification resources. '
+                       'Follow the Matt execution rules in `implementation-planning.md`.',
                        'Check runtime progress and lifecycle. A timeout alone is not a blocker and '
                        'does not require a nonexistent close tool.',
                        'The main thread owns integration, cross-task verification, recovery '
-                       'decisions, and the final result.'],
+                       'decisions, and the final result.',
+                       'Verify worker reports against the request, actual changes and test results. '
+                       'Finish omitted work through the selected workflow.',
+                       'Count fixes after failed acceptance checks as repair rounds. Initial TDD work uses none. '
+                       'Respect approval gates, recovery limits and user stop requests.'],
  'Review Gates': ['In SDD, every atomic task or qualifying mechanical batch gets one independent '
                   'read-only reviewer with separate spec-compliance and task-quality verdicts. '
                   'Both must pass; self-review is not a substitute.',
@@ -693,23 +740,27 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                   'without per-task subagent reviews.',
                   'In Superpowers, use the upstream task-reviewer, re-review, and final-review prompts. Do not '
                   'maintain copied NHK review prompts.',
-                  'Give reviewers fixed BASE and HEAD revisions, binding constraints, the report, '
-                  'and evidence. Check implementer claims against the diff and test output.',
+                  'Pin BASE and HEAD. Resolve invalid revisions or an empty change before dispatch. '
+                  'Give reviewers identical snapshots, binding constraints, the report and test evidence.',
+                  'Matt reviews changes from the merge base. For work in progress, include staged '
+                  'and unstaged edits plus in-scope untracked file contents.',
+                  'Check claims against the diff and test output. Skipped or unrun checks never pass.',
                   'A scoped re-review checks prior findings and regressions from the fix. The main '
                   'thread resolves every cannot-verify item before completion.',
                   'A passed SDD task review may satisfy final review only for a single-task '
                   'non-complex plan covering all requirements, changes, and verification evidence '
                   'at identical final scope and fixed version.',
-                  'Re-evaluate consolidation when scope, version, or evidence changes; never reuse '
-                  'stale approval.',
+                  'Recheck scope, snapshot and evidence before acceptance. If any changed, discard '
+                  'stale approvals, repeat affected checks and reviews, and reassess consolidation.',
                   'All other Superpowers plans, including multi-task and complex plans, retain one '
                   'whole-change final review. Its final review allows at most one concentrated fix '
                   'wave and one scoped re-review.',
                   'Superpowers review consolidation never resets or extends task or acceptance-gap repair counts, '
                   'execution recovery, or final fix-wave bounds.',
-                  'For a Matt Pocock code review, use its native `code-review` at a fixed diff with '
-                  'independent read-only Standards and Spec reviewers in parallel. Keep review '
-                  "findings on separate axes and apply the selected workflow's verification and review rules."],
+                  'Matt’s `code-review` runs independent read-only Standards and Spec reviewers in parallel. '
+                  'Use fresh contexts and separate reports.',
+                  'Skip the Spec reviewer only when a standalone review lacks a spec. Then mark '
+                  'Spec unassessed and withhold whole-spec approval.'],
  'Capability Tiers': ['Route each ordinary worker packet to one tier: `light`, `standard`, `deep`, or `audit`. '
                       'Tiers determine permission; the platform section maps them to '
                       'configurations, and there is no mandatory `light` trial.',
@@ -748,8 +799,14 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                       'another tier, an older model, or the `audit` configuration as fallback.'],
  'Codex Routing': ['Every fresh Codex worker uses `fork_turns: none` and receives a self-contained '
                    'brief, required files, and binding global constraints.',
-                   'Ordinary worker model IDs are `gpt-6.1-terra` and `gpt-6.2-sol`. UI Extra High maps to `xhigh`.',
-                   f'Use {CODEX_CONSULTATION_PRESET} (`{CODEX_CONSULTATION_MODEL_ID}`) only for the read-only '
+                   'Name the role, tier, model and effort. Report missing settings without inheriting or switching presets.',
+                   f'Worker model IDs are `{SOL_ID}` and `{ASTRA_ID}`. UI Extra High maps to `xhigh`.',
+                   f'For `standard`, default to {ASTRA} high. Choose {SOL} xhigh when the worker '
+                   'is likely to need a large amount of context at once or an explicit cost limit favors Sol.',
+                   'Use default context settings. Narrow oversized handoffs first. Keep the required tier. '
+                   'Repository size alone never selects Sol.',
+                   'Never automatically dispatch Ultra or Persistent.',
+                   f'Use {CODEX_CONSULTATION_PRESET} (`{ASTRA_ID}`) only for the read-only '
                    'independent consultation defined in `execution-recovery.md`. Its trigger and existing '
                    'authorization cover one fresh-context dispatch, shared with recovery diagnosis.',
                    'The independent consultation grants no authority to implement, fix, review, substitute '
@@ -764,15 +821,12 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                    'repository-relative path without wildcards or traversal. Role is '
                    '`task-implementation`, `initial-task-review`, `local-fix`, or '
                    '`scoped-re-review`.',
-                   'Apply the recorded `light`, `standard`, or `deep` preset only when target, '
-                   'scope, and role match the confirmed decision; all other work keeps the normal '
-                   'rules. Never turn a record into a project or session default.',
-                   'Confirm the existing human decision from its Markdown-file-and-anchor or '
-                   'HTTPS-and-fragment approval reference; never invent consent. Static validation '
-                   'checks structure, not approval authenticity.',
-                   'Records change only that preset choice, not worker class, review gates, '
-                   'budgets, the `audit` tier, or recursion. Initial reviews still exclude '
-                   'the `light` preset.'],
+                   "Choose the task's permitted tier first. Initial reviews exclude the `light` tier. "
+                   'Exceptions apply only to `light`, `standard`, or `deep`.',
+                   'Verify the original decision at its Markdown anchor or HTTPS fragment. Apply the preset '
+                   'only if listed for that tier and approved for this target, scope, role, and tier.',
+                   'Only the matched preset changes. Preserve worker class, review gates, budgets, '
+                   'read-only `audit`, and recursion limits. Never make an exception a project or session default.'],
  'Claude Routing': ['Claude workers run Opus, except that `nhk-light` runs Haiku. When '
                     '`.claude/agents/nhk-*.md` definitions '
                     'exist, dispatch through them and omit the per-invocation model so each '
@@ -782,8 +836,8 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                     'The definitions alone carry model and effort. Map tiers to definitions: '
                     '`light` uses `nhk-light`, `standard` uses `nhk-standard`, `deep` uses '
                     '`nhk-deep`, and `audit` uses the read-only `nhk-audit`.',
-                    'Delegate a packet only when it is independent and larger than the main thread '
-                    'finishes in a handful of tool calls; use one worker when one suffices.',
+                    'When delegation is optional, delegate only independent work exceeding a handful '
+                    'of tool calls. Use one worker when one suffices.',
                     'A worker report with open acceptance items and no named blocker is a report, '
                     'not completion: continue that worker with the open items, at most twice. '
                     'Continuations are not repair rounds; afterwards classify the failure.',
@@ -866,9 +920,8 @@ PLANNING_ATOMIC_DECLARATIONS = {'Workflow Compatibility': ['The installed or exp
 MATT_PLANNING_DECLARATIONS = {
     "Workflow Compatibility": (
         PLANNING_PRIMARY_WORKFLOW,
-        "Use `to-spec` for the shared spec and `to-tickets` for implementation tickets in Matt's "
-        "configured tracker. Use native blocking edges where available or one Markdown file per "
-        "ticket with the local tracker.",
+        "When planning a spec, use `to-spec` and `to-tickets` in Matt's configured tracker. "
+        "Use native blocking edges where available or one Markdown file per local ticket.",
         "Without triage, pass the configured ready-state mapping or Matt's default `ready-for-agent` to the publishing skill.",
     ),
     "Plan Layers": (
@@ -878,18 +931,31 @@ MATT_PLANNING_DECLARATIONS = {
     ),
     "Task Contract": (
         "State end-to-end behavior, observable acceptance criteria, and blocking edges on each "
-        "ticket. Carry binding constraints and decisions through pointers to the spec and ticket.",
+        "ticket. Link to shared decisions.",
     ),
     "Dependencies and Execution": (
-        "For a local tracker, give each helper read access to the spec and ticket in their authoritative "
-        "checkout, including untracked files. The primary thread owns tracker updates.",
-        "Give `implement-spec` the spec and ticket references. Use separate branches and isolated "
-        "worktrees, one of each per ticket. Independent tickets with resolved blockers may run "
-        "concurrently when write boundaries are safe. Use Matt's `tdd` for each ticket, then merge "
-        "its result into the integration branch before unblocking dependent tickets.",
-        "Keep ticket state in the configured tracker and link to it from NHK workstream records. "
-        "Apply `worker-policy.md` for dispatch and review choices and `execution-recovery.md` "
-        "when its triggers fire.",
+        "With `implement`, handle a small change or named ticket in the current session. "
+        "For manual ticket sequences, start a fresh context per ticket.",
+        "Use `tdd` at agreed public interfaces. For `implement`, verify and commit before review. "
+        "Run `code-review` on this change and commit fixes separately.",
+        "Keep ticket state in the configured tracker and link to it from NHK records. "
+        "Only the main thread updates it.",
+        "Apply `worker-policy.md` for dispatch and review, `execution-recovery.md` only on its triggers.",
+        "Schedule the whole spec only when the user selects `implement-spec`.",
+        "The main thread checks tracker dependencies. Verify prerequisites have merged and passed "
+        "acceptance on the integration branch and external dependencies are resolved. "
+        "An open PR alone never blocks downstream work.",
+        "Confirm each worker can read the authoritative spec, ticket and required fixtures, "
+        "including untracked files. Give pointers, goal, interfaces, write limits, constraints, "
+        "test commands and expected evidence.",
+        "Assign each ready ticket to a fresh implementer subagent in a new context. "
+        "Use separate branches and isolated worktrees based on the integration branch.",
+        "Run independent ready tickets concurrently only with isolated writes, state, artifacts, "
+        "services and verification resources.",
+        "Implementers use `tdd` directly and own all hands-on work, including debugging. "
+        "Merge the integration tip into each ticket branch before reporting changes and test results.",
+        "A merger subagent merges each result into the integration branch. The main thread verifies "
+        "integration and acceptance, then rechecks readiness.",
     ),
     "Wide Changes": (
         "For a wide refactor that cannot land green as vertical slices, expand, migrate in "
@@ -897,9 +963,10 @@ MATT_PLANNING_DECLARATIONS = {
         "on an integration branch and finish with an integrate-and-verify ticket.",
     ),
     "Plan Review": (
-        "Check spec coverage, slice size, acceptance criteria, and blocking edges before execution. "
-        "Run Matt's `code-review` on the integration branch for Standards and Spec, then verify "
-        "integrated acceptance before closing tickets.",
+        "Check spec coverage, slice size, acceptance criteria and blockers first. "
+        "For `implement-spec`, run `code-review` for Standards and Spec on the integration branch after all tickets merge. "
+        "If findings arise, one fresh implementer fixes and verifies them together. "
+        "Verify integrated acceptance before closing tickets.",
     ),
 }
 
@@ -1021,6 +1088,31 @@ def validate_planning_fields(sections: dict[str, str], label: str, issues: list[
             issues.append(f"{label} Task Contract is missing {token!r}")
 
 
+MATT_TICKETS = r"\b(?:every|each|all) (?:the )?(?:(?:ready|Matt) ){0,2}tickets?\b"
+MATT_MAIN_WORK = (
+    r"\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
+    r"(?:(?:must|should|may|can|will|always|directly|itself|personally) )*"
+    r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
+    r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? (?:for )?"
+)
+MATT_MANUAL_TICKET_RE = re.compile(
+    r"(?:with|for|in|using) (?:manual )?/?implement(?: mode)?[,:]? (?:the )?"
+    rf"{MATT_MAIN_WORK}(?:each|every) (?:ready )?(?:Matt )?ticket "
+    r"in (?:a |its own )?(?:fresh|new) (?:session|context)", re.IGNORECASE,
+)
+
+
+def matt_ticket_conflict(clause: str) -> bool:
+    # A manual session applies to one ticket only. Check neighboring directives
+    # independently, even when they share a paragraph or bullet.
+    for part in re.split(r"[.;!?]", clause):
+        if MATT_MANUAL_TICKET_RE.fullmatch(part.strip(" -*+")):
+            continue
+        if re.search(MATT_MAIN_WORK + MATT_TICKETS, part, re.IGNORECASE):
+            return True
+    return False
+
+
 def validate_planning_contract(
     headings: Iterable[str], sections: dict[str, str], label: str, issues: list[str],
     *, expected_workflow: str | None = None,
@@ -1058,11 +1150,17 @@ def validate_planning_contract(
             issues.append(f"{label} Workflow Compatibility is missing the route for a workstream with a different owner")
 
     if workflow == "Matt":
+        sdd = r"Superpowers SDD"
         validate_declared_clauses(
             sections, MATT_PLANNING_DECLARATIONS, label, issues,
-            r"\b(?:run|require|use) Superpowers SDD for (?:each|every|all) (?:Matt )?tickets?\b"
+            rf"\b(?:run|require|use) {sdd} for {MATT_TICKETS}"
+            rf"|\b{sdd} is (?:required|mandatory) for {MATT_TICKETS}"
+            rf"|{MATT_TICKETS} (?:(?:must|should|shall|always) )*(?:runs?|requires?|uses?|follows?) {sdd}\b"
             r"|\b(?:track|record|maintain) (?:progress|state) (?:separately )?in both ledgers\b",
         )
+        extra = undeclared_clauses(sections, MATT_PLANNING_DECLARATIONS)
+        if any(matt_ticket_conflict(clause) for clause in extra):
+            issues.append(f"{label} contains an orchestration conflict assigning ticket work to the main thread")
         return
 
     validate_planning_tasks(sections, label, issues)
@@ -1082,7 +1180,7 @@ def without_valid_codex_catalogs(codex: str) -> str:
     lines: list[str] = []
     for line in codex.splitlines():
         parsed = codex_tier_members(line)
-        if parsed and parsed[1] == [CODEX_TIER_PRESETS.get(parsed[0])]:
+        if parsed and parsed[1] == CODEX_TIER_PRESETS.get(parsed[0]):
             continue
         lines.append(line)
     return "\n".join(lines)
@@ -1091,8 +1189,11 @@ def without_valid_codex_catalogs(codex: str) -> str:
 ROUTING_EXCEPTION_PREFIX = "- Human routing exception:"
 ROUTING_EXCEPTION_MARKER_RE = re.compile(r"^\s*-\s+Human routing exception\b", re.IGNORECASE)
 ROUTING_EXCEPTION_FIELDS = {"target", "scope", "role", "preset", "approval"}
-ROUTING_EXCEPTION_ROLES = {
-    "task-implementation", "initial-task-review", "local-fix", "scoped-re-review",
+ROUTING_EXCEPTION_TIERS = {
+    "task-implementation": CODEX_EXCEPTION_TIERS,
+    "initial-task-review": ("standard", "deep"),
+    "local-fix": CODEX_EXCEPTION_TIERS,
+    "scoped-re-review": CODEX_EXCEPTION_TIERS,
 }
 
 
@@ -1135,7 +1236,6 @@ def without_routing_exceptions(
 ) -> dict[str, str]:
     cleaned: dict[str, str] = {}
     seen: set[tuple[str, str, str]] = set()
-    ordinary_presets = {CODEX_TIER_PRESETS[tier] for tier in CODEX_EXCEPTION_TIERS}
     for heading, body in sections.items():
         retained: list[str] = []
         for line in body.splitlines():
@@ -1163,12 +1263,12 @@ def without_routing_exceptions(
                     reason = "requires a named target, not a blanket or current-context target"
                 elif not concrete_relative_path(record["scope"]):
                     reason = "requires a non-root repository-relative scope without traversal or wildcards"
-                elif record["role"] not in ROUTING_EXCEPTION_ROLES:
+                elif record["role"] not in ROUTING_EXCEPTION_TIERS:
                     reason = "must name one ordinary implementation or review role; it cannot authorize recursion"
-                elif record["preset"] not in ordinary_presets:
-                    reason = "may choose only a `light`, `standard`, or `deep` preset, never consultation or Ultra permissions"
-                elif record["role"] == "initial-task-review" and record["preset"] == CODEX_TIER_PRESETS["light"]:
-                    reason = "does not authorize `light` initial reviews"
+                elif not any(record["preset"] in CODEX_TIER_PRESETS[tier]
+                             for tier in ROUTING_EXCEPTION_TIERS[record["role"]]):
+                    allowed = " or ".join(ROUTING_EXCEPTION_TIERS[record["role"]])
+                    reason = f"{record['role']} requires a preset from {allowed}"
                 elif not approval_reference(record["approval"]):
                     reason = "requires a specific Markdown-file anchor or HTTPS fragment approval reference"
                 else:
@@ -1225,25 +1325,25 @@ def validate_worker_policy_contract(
     policy_sections = without_routing_exceptions(sections, label, issues)
     declared_sections = dict(policy_sections)
     # Only exact catalogs in their owning section are exempt from the conflict
-    # scan. Aggregate membership (including duplicate rows) is checked below.
+    # scan. Row counts and preset order are checked below.
     for heading, body in declared_sections.items():
         if heading == "Codex Routing":
             body = without_valid_codex_catalogs(body)
         for prohibition in (
             "Do not use the `audit` tier for ordinary implementation.",
             "Workers may not inherit Fable for ordinary coding.",
-            "GPT-6.1 Terra xhigh must not perform initial task reviews.",
+            "The `light` tier must not perform initial task reviews.",
         ):
             body = body.replace(prohibition, "")
         declared_sections[heading] = body
     validate_declared_clauses(
         declared_sections, WORKER_DECLARATIONS, label, issues,
-        r"\b(?:Band\s*\d|GPT[- ]|gpt-|Astra|Luna|Sol|modules?|tasks?|mechanical|standard|judgment|"
-        r"reviews?|consolidat\w*|repair|fix(?:es)?|Sonnet|Opus|Fable|Ultra|consult(?:s|ing|ed|ations?|ants?)?)\b|"
+        r"\b(?:Band\s*\d|GPT[- ]|gpt-|modules?|tasks?|mechanical|standard|judgment|"
+        r"reviews?|consolidat\w*|repair|fix(?:es)?|Sonnet|Opus|Fable|consult(?:s|ing|ed|ations?|ants?)?)\b|"
         r"\bimplementers?\s+(?:must\s+be\s+)?sequential\b|"
         r"\bimplementation\s+(?:is|remains|runs|must (?:be|remain|run))\s+(?:always\s+)?"
         r"(?:sequential\w*|serial\w*)\b|"
-        + TIER_ROUTE_PATTERN + "|" + TERRA_ROUTE_PATTERN,
+        + TIER_ROUTE_PATTERN + "|" + CODEX_ROUTE_PATTERN,
     )
     if any(allows_parallel_sdd(clause) for clause in undeclared_clauses(declared_sections, WORKER_DECLARATIONS)):
         issues.append(f"{label} contains additional routing that permits parallel SDD implementation")
@@ -1666,8 +1766,9 @@ def validate_shared_templates(
             issues.append(f"templates: shared worker contract is missing {token!r}")
 
     validate_wait_contract(agents, "templates: shared worker contract", issues)
+    active_sections = second_level_sections("\n".join(agents.values()))
     for heading, clauses in INSTRUCTION_BEHAVIOR.items():
-        require_section_text(agents, heading, clauses, "shared instruction template", issues)
+        require_section_text(active_sections, heading, clauses, "shared instruction template", issues)
 
     for template_name, blocks in (
         ("AGENTS-template.md", agents),
@@ -1739,8 +1840,11 @@ def validate_skill(root: Path, name: str, issues: list[str]) -> None:
         if token not in text:
             issues.append(f"{name}/SKILL.md: router handoff is missing {token!r}")
 
+    active = "\n".join(
+        line for _, line in active_markdown_lines(text) if not line.lstrip().startswith(">")
+    )
     for token in SKILL_WORKFLOW_CONTRACTS.get(name, ()):
-        require_text(text, token, f"{name}/SKILL.md workflow lifecycle", issues)
+        require_text(active, token, f"{name}/SKILL.md workflow lifecycle", issues)
 
     update_contracts = {
         "welcome-to-nhk": ("when the user requests upkeep", "after an NHK update needs workspace reconciliation"),
@@ -1761,7 +1865,7 @@ def validate_skill(root: Path, name: str, issues: list[str]) -> None:
             "Reconcile atomic task sizing, planning detail",
             "Preserve completed and in-flight task identities and progress",
             "without resetting acceptance-gap counts",
-            "Follow the worker-policy template migration contract for legacy module-role records",
+            "Follow the worker-policy template migration contract for legacy module-role records and tier changes",
         ):
             if token not in text:
                 issues.append(f"{name}/SKILL.md: atomic migration is missing {token!r}")
@@ -1832,8 +1936,10 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         require_text(chinese, name, "README_CN.md", issues)
 
     for label, content in (("README.md", english), ("README_CN.md", chinese)):
+        for entrypoint in ("`implement`", "`implement-spec`"):
+            require_text(content, entrypoint, label, issues)
         for token in ("Workflow: Matt", "Workflow: Superpowers", "docs/agents/issue-tracker.md",
-                      "GLOSSARY.md", ".scratch/<feature>/spec.md", "Astra xhigh"):
+                      "GLOSSARY.md", ".scratch/<feature>/spec.md", CODEX_MAIN_GUIDANCE[Path(label)]):
             require_text(content, token, label, issues)
 
     normalized_install = normalize_space(INSTALL_COMMAND)
@@ -1871,7 +1977,12 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         "sorts helper work into four capability tiers",
         "both must pass",
         "one recovery fix and one independent re-review",
-        "Codex main thread, we suggest GPT-6.2 Astra xhigh",
+        "`standard` defaults to Astra high",
+        "Choose Sol xhigh when a helper needs a lot of context at once or an explicit cost limit favors Sol",
+        "`light` uses Sol xhigh",
+        "`deep` and read-only `audit` use Astra xhigh",
+        "Astra max is reserved for a single read-only consultation",
+        "NHK never dispatches Ultra or Persistent automatically",
         "human-facing suggestion only",
         "you choose the main-thread model and effort",
         "NHK worker permissions do not depend on that choice",
@@ -1890,7 +2001,12 @@ def validate_readmes(root: Path, issues: list[str]) -> None:
         "把帮手的工作分成四个能力档位",
         "需求符合度与实现质量结论，两项都要通过",
         "一轮恢复修正和一次复审",
-        "Codex 主线程，建议使用 GPT-6.2 Astra xhigh",
+        "`standard` 默认用 Astra high",
+        "需要同时阅读大量材料，或明确的费用限制让 Sol 更合适时，可选 Sol xhigh",
+        "`light` 使用 Sol xhigh",
+        "`deep` 和只读 `audit` 使用 Astra xhigh",
+        "Astra max 只用于一次只读咨询",
+        "NHK 不会自动派发 Ultra 或 Persistent",
         "这只是给使用者的建议",
         "主线程型号和 effort 由你选择",
         "NHK 的 worker 权限不依赖该选择",
@@ -2016,8 +2132,8 @@ def validate_forbidden_legacy(root: Path, issues: list[str]) -> None:
         if relative != Path("references/worker-policy-template.md") and routing_exception_lines(text):
             issues.append(f"{relative}: human routing exception belongs only in the worker-policy Codex Routing contract")
         model_text = text
-        if relative in {Path("README.md"), Path("README_CN.md")}:
-            model_text = model_text.replace("GPT-6.2 Astra", "")
+        if relative in CODEX_MAIN_GUIDANCE:
+            model_text = model_text.replace(CODEX_MAIN_GUIDANCE[relative], "", 1)
         model_matches = list(versioned_model.finditer(model_text))
         if relative not in allowed_versioned_model_surfaces and model_matches:
             issues.append(
@@ -2110,6 +2226,12 @@ def validate_source(root: Path) -> list[str]:
     for skill in SKILLS:
         validate_skill(root, skill, issues)
 
+    setup_path = "references/dependency-setup.md"
+    setup = read_text(root / setup_path, issues, setup_path)
+    if setup is not None:
+        for token in ("disable-model-invocation: true", "Honor an existing selection.", "Skip installation."):
+            require_text(setup, token, setup_path, issues)
+
     parsed: dict[str, list[MarkerBlock]] = {}
     texts: dict[str, str] = {}
     for name, limit in SOURCE_TEMPLATE_LIMITS.items():
@@ -2194,8 +2316,11 @@ def validate_source(root: Path) -> list[str]:
             "same single task, scope, and confirmed approval",
             "never copy its authorization across the new tasks",
             "Legacy tier migration",
-            "the superseded GPT-6.1 Sol and GPT-6 Astra presets",
-            "its role remains permitted for that tier",
+            "retired Terra, GPT-6.1 Sol, GPT-6 Astra and GPT-6.2 Astra",
+            "Sol approved only for `deep` cannot move to `standard` or authorize Astra.",
+            "its role and preset still match an originally approved ordinary tier",
+            "Never transfer approval across tiers or presets",
+            "retain the evidence and suspend only the affected exception",
         ):
             require_text(worker_template, token, "worker-policy-template.md", issues)
 
@@ -2255,6 +2380,17 @@ def validate_source(root: Path) -> list[str]:
             shape_sections,
             "Document Roles",
             ("`Workflow: Matt`", "`Workflow: Superpowers`"),
+            "documentation-governance-template.md workflow lifecycle",
+            issues,
+        )
+        require_section_text(
+            shape_sections,
+            "Archive Transition Invariants",
+            (
+                "A workstream keeps its owning workflow when the default changes.",
+                "Matt indexes originals in place.",
+                "Superpowers verifies copies and index before any move.",
+            ),
             "documentation-governance-template.md workflow lifecycle",
             issues,
         )
@@ -2489,7 +2625,10 @@ def validate_final(
             if "implementation-planning.md" not in lower:
                 issues.append("doc-governance planning lifecycle is missing 'implementation-planning.md'")
             archive_lines = sections.get("Archive Transition Invariants", "").splitlines()
-            if not any(line.strip() and not heading_title(line.strip()) for line in archive_lines):
+            if not any(
+                line.strip() and not line.lstrip().startswith(">") and not heading_title(line.strip())
+                for line in archive_lines
+            ):
                 issues.append("doc-governance requires a nonempty Archive Transition Invariants section")
             roles = sections.get("Document Roles", "")
             for name, pattern in GOVERNANCE_ROLE_PATH_RES:

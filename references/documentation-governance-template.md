@@ -23,7 +23,7 @@ Define the canonical instruction source, `coding-agent-guide.md`, `implementatio
 
 ### Active Documentation Surfaces
 
-List existing active specs, plans, trackers, recovery records, and other on-demand docs with their purpose. Identify the authoritative record for task state. Describe optional root tracking only when it exists and serves a genuine need.
+Map active specs, plans, trackers and recovery records by purpose. Give each workstream a route to its authoritative plan and ledger or tracker, including untracked paths or remote identities. List root tracking only when needed and present.
 
 For configured Matt capabilities, identify relevant `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and optional `docs/agents/triage-labels.md`. Domain docs and ADRs are created when actual content warrants them. Record a legacy domain file only when its content confirms the role.
 
@@ -33,7 +33,7 @@ Map instruction, routing, active documentation, optional tracking, and existing 
 
 ### Lifecycle Rules
 
-- Keep all five stable companions active; archive completed implementation plans and recovery records under their owning workflow's transition.
+- Keep all five companions active. To resume, match the goal to the original records and evidence. Continue unaccepted work with the same dependencies, approvals and recovery limits. Ask before migrating.
 - Prefer current implementation, tests, and active docs. Start historical retrieval at `archive/README.md` when it exists.
 - Upkeep may repair descriptions and links. File moves, removal, archive, and tracking resets belong to authorized transitions.
 
@@ -44,7 +44,7 @@ Map instruction, routing, active documentation, optional tracking, and existing 
 
 ### Archive Transition Invariants
 
-Point to `nhk-archive` for approval and execution. Name the workspace’s archive index and the records its workstreams use. Matt indexes authoritative records in place. Superpowers keeps verified copies at the archive destination. A workstream keeps its owning workflow when the default changes.
+Use `nhk-archive` for read-only checks or, with completion evidence and explicit approval, archiving the named workstream. A workstream keeps its owning workflow when the default changes. Matt indexes originals in place. Superpowers verifies copies and index before any move. Name the index and preserve shared materials.
 
 ### Project-Specific Exceptions
 
