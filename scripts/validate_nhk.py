@@ -1091,7 +1091,7 @@ def validate_planning_contract(
             sections, MATT_PLANNING_DECLARATIONS, label, issues,
             r"\b(?:run|require|use) Superpowers SDD for (?:each|every|all) (?:Matt )?tickets?\b"
             r"|\b(?:orchestrator|coordinator|(?:main|primary)[ -](?:thread|agent)) "
-            r"(?:(?:must|should|may|can|will|directly|itself|personally) )*"
+            r"(?:(?:must|should|may|can|will|always|directly|itself|personally) )*"
             r"(?:(?:handles?|owns?|does) )?(?:implement(?:s|ation)?|debug(?:s|ging)?)"
             r"(?:(?: and | or |/)(?:implement(?:s|ation)?|debug(?:s|ging)?))? "
             r"(?:for )?(?:every|each|all) (?:Matt )?tickets?\b"
