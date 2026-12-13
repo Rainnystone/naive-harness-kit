@@ -910,6 +910,7 @@ class SourceValidationTests(ValidatorTestCase):
             ("isolated worktrees", "Matt"),
             ("configured ready-state mapping", "Matt"),
             ("including untracked files", "Matt"),
+            ("after all tickets merge", "Matt"),
             ("has a different owner", "Superpowers"),
         ):
             with self.subTest(token=token):
@@ -1078,6 +1079,9 @@ class SourceValidationTests(ValidatorTestCase):
 
     def test_worker_policy_source_contract_fails(self) -> None:
         mutations = (
+            ("Resolve invalid revisions or an empty change before dispatch", "Proceed with an empty diff"),
+            ("discard stale approvals", "carry over earlier approvals"),
+            ("Skipped or unrun checks never pass", "Skipped checks count as passes"),
             (
                 CODEX_TIER_LINES[0],
                 "`light`: GPT-5.6 Luna max.",
@@ -1954,6 +1958,7 @@ class FinalValidationTests(ValidatorTestCase):
             ("current session", "a separate worktree", "Dependencies and Execution"),
             ("agreed public interfaces", "private helpers", "Dependencies and Execution"),
             ("commit before review", "commit after review", "Dependencies and Execution"),
+            ("on this change", "on the whole spec", "Dependencies and Execution"),
             ("fresh context per ticket", "shared conversation", "Dependencies and Execution"),
             ("user selects `implement-spec`", "a spec exists", "Dependencies and Execution"),
             ("required fixtures", "committed fixtures only", "Dependencies and Execution"),
@@ -1971,6 +1976,9 @@ class FinalValidationTests(ValidatorTestCase):
             ("Keep ticket state in the configured tracker", "Duplicate ticket state in a separate ledger", "Dependencies and Execution"),
             ("verifiable batches", "one step", "Wide Changes"),
             ("Standards and Spec", "Standards alone", "Plan Review"),
+            ("after all tickets merge", "after each ticket", "Plan Review"),
+            ("If findings arise", "Even without findings", "Plan Review"),
+            ("one fresh implementer", "the original ticket workers", "Plan Review"),
         ):
             with self.subTest(original=original, replacement=replacement):
                 self.assertIn(original, text)
@@ -2275,6 +2283,31 @@ class FinalValidationTests(ValidatorTestCase):
             (
                 "independent read-only Standards and Spec reviewers in parallel",
                 "an independent read-only reviewer issuing one combined verdict",
+                "Review Gates",
+            ),
+            (
+                "in-scope untracked file contents",
+                "untracked filenames only",
+                "Review Gates",
+            ),
+            (
+                "from the merge base",
+                "from the moving branch tip",
+                "Review Gates",
+            ),
+            (
+                "Recheck scope, snapshot and evidence before acceptance",
+                "Recheck only HEAD before acceptance",
+                "Review Gates",
+            ),
+            (
+                "mark Spec unassessed",
+                "mark Spec passed",
+                "Review Gates",
+            ),
+            (
+                "without per-task subagent reviews",
+                "with per-task subagent reviews",
                 "Review Gates",
             ),
             (

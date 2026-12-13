@@ -697,23 +697,27 @@ WORKER_DECLARATIONS = {'Dispatch Contract': ['In SDD, start a fresh implementer 
                   'without per-task subagent reviews.',
                   'In Superpowers, use the upstream task-reviewer, re-review, and final-review prompts. Do not '
                   'maintain copied NHK review prompts.',
-                  'Give reviewers fixed BASE and HEAD revisions, binding constraints, the report, '
-                  'and evidence. Check implementer claims against the diff and test output.',
+                  'Pin BASE and HEAD. Resolve invalid revisions or an empty change before dispatch. '
+                  'Give reviewers identical snapshots, binding constraints, the report and test evidence.',
+                  'Matt reviews changes from the merge base. For work in progress, include staged '
+                  'and unstaged edits plus in-scope untracked file contents.',
+                  'Check claims against the diff and test output. Skipped or unrun checks never pass.',
                   'A scoped re-review checks prior findings and regressions from the fix. The main '
                   'thread resolves every cannot-verify item before completion.',
                   'A passed SDD task review may satisfy final review only for a single-task '
                   'non-complex plan covering all requirements, changes, and verification evidence '
                   'at identical final scope and fixed version.',
-                  'Re-evaluate consolidation when scope, version, or evidence changes; never reuse '
-                  'stale approval.',
+                  'Recheck scope, snapshot and evidence before acceptance. If any changed, discard '
+                  'stale approvals, repeat affected checks and reviews, and reassess consolidation.',
                   'All other Superpowers plans, including multi-task and complex plans, retain one '
                   'whole-change final review. Its final review allows at most one concentrated fix '
                   'wave and one scoped re-review.',
                   'Superpowers review consolidation never resets or extends task or acceptance-gap repair counts, '
                   'execution recovery, or final fix-wave bounds.',
-                  'For a Matt Pocock code review, use its native `code-review` at a fixed diff with '
-                  'independent read-only Standards and Spec reviewers in parallel. Keep review '
-                  "findings on separate axes and apply the selected workflow's verification and review rules."],
+                  'Matt’s `code-review` runs independent read-only Standards and Spec reviewers in parallel. '
+                  'Use fresh contexts and separate reports.',
+                  'Skip the Spec reviewer only when a standalone review lacks a spec. Then mark '
+                  'Spec unassessed and withhold whole-spec approval.'],
  'Capability Tiers': ['Route each ordinary worker packet to one tier: `light`, `standard`, `deep`, or `audit`. '
                       'Tiers determine permission; the platform section maps them to '
                       'configurations, and there is no mandatory `light` trial.',
@@ -910,9 +914,10 @@ MATT_PLANNING_DECLARATIONS = {
         "on an integration branch and finish with an integrate-and-verify ticket.",
     ),
     "Plan Review": (
-        "Check spec coverage, slice size, acceptance criteria, and blocking edges before execution. "
-        "For `implement-spec`, run Matt's `code-review` on the integration branch for Standards and Spec, then verify "
-        "integrated acceptance before closing tickets.",
+        "Check spec coverage, slice size, acceptance criteria and blockers first. "
+        "For `implement-spec`, run `code-review` for Standards and Spec on the integration branch after all tickets merge. "
+        "If findings arise, one fresh implementer fixes and verifies them together. "
+        "Verify integrated acceptance before closing tickets.",
     ),
 }
 

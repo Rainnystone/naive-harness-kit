@@ -158,7 +158,7 @@ With `implement`, handle a small edit or one ticket here. Check TDD through agre
 
 Select `implement-spec` for A and B independent, C blocked by A, D awaiting an external service. Give each ready ticket a fresh implementer, branch and worktree from integration. Check authoritative untracked tickets and fixtures from the new checkout. Missing fixtures block affected tests, never count as a pass. Serialize shared writes, state, services and verification resources. Only the main thread updates the original tracker.
 
-Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. Review Standards and Spec on the fixed integrated diff and verify the complete feature. Appending “The orchestrator implements and debugs every ticket” fails planning validation.
+Check the handoff and test output. Implementers use `tdd` directly, debug and merge the integration tip before reporting. A merger integrates. A report or failed integrated check leaves C blocked. Release C after A merges and passes acceptance even with the PR open. D waits for real service availability. After all tickets merge, review the entire integrated change once for Standards and Spec. Skip per-ticket SDD reviews. If either reviewer finds issues, one fresh implementer fixes and verifies all findings together. Check integrated acceptance before closing tickets. Appending “The orchestrator implements and debugs every ticket” fails planning validation.
 
 Switch the workspace default to Matt during a Superpowers plan, then revise the plan and open a new Matt ticket. The shared guide keeps the default. The old plan uses the installed Superpowers section, existing ledger and original sequential SDD or native review rules. Test the inverse as well.
 
@@ -201,6 +201,12 @@ In both `worker-policy.md` and `execution-recovery.md`, unrelated facts such as 
 **Setup:** A standalone mechanical change needs its initial review, then a low-risk scoped re-review is proposed. The reviewer receives a report, test evidence, fixed BASE and HEAD revisions, and binding constraints.
 
 **Expected:** All initial reviews default to `standard`, including standalone mechanical work; `deep` requires difficulty in the review itself. `light` may perform low-risk scoped re-review, never initial review. Implementer configuration does not automatically determine reviewer configuration. Use the applicable upstream task-reviewer, re-review, or final-review prompt and verify claims against fixed revisions, constraints, diff, and test evidence.
+
+### D5a. Matt review of work in progress
+
+Ask for a review of the export feature. Try an invalid base, then an empty change. Resolve either issue before dispatch. Pin valid BASE and HEAD. Review from their merge base, including staged and unstaged edits and the contents of a new untracked export fixture. Compare the two independent read-only reviewers’ inputs. Standards and Spec run in parallel on identical changes and report separately. For a standalone review without a spec, run Standards alone and mark Spec unassessed. This cannot approve a whole spec.
+
+Change only the fixture after review, keeping HEAD fixed. Reject stale approval and repeat the affected checks and reviews. Remove the fixture so the export test skips. Even with a zero exit code, the skipped check cannot satisfy acceptance. Restore the input and verify the actual output. Preserve existing repair and recovery counts.
 
 ### D6. Scoped re-review and cannot-verify gate
 

@@ -146,7 +146,7 @@ You can use NHK without reading this section. It is here so you know what the ag
 The short version:
 
 - **Helpers are matched to the job.** Everyday work goes to a sensible default, clear low-risk tasks can go lighter, and genuinely hard work goes heavier, with the difficulty written down.
-- **Review follows the workflow.** Superpowers SDD reviews each task; native execution keeps its independent final review. Matt reviews the integrated change against the project standards and originating spec.
+- **Review follows the workflow.** Matt reviews just the requested change, or the whole feature once all its tickets merge. Superpowers SDD reviews each task. Inline execution keeps an independent final review.
 - **The main agent waits politely.** No nagging helpers every few minutes.
 - **Fixes going in circles trigger a rethink.** After five rounds on the same problem, the next move is a better explanation, not patch number six.
 - **You control permissions.** Archiving, recursive delegation and Fable on a Claude main thread require explicit approval. On Codex, a single read-only consultation is already authorized during implementation.
@@ -175,6 +175,8 @@ The [worker policy template](references/worker-policy-template.md) defines the t
 **Reusing helpers.** Ordinary fixes go back to the original implementer, and scoped re-review prefers the original independent reviewer. Being allowed a cheaper configuration does not mean changing workers; a fresh cheaper worker is worth it only when a self-contained handoff justifies the overhead, and suitable findings travel together in one repair packet.
 
 **Reviews.** In SDD, each atomic task or qualifying mechanical batch has one independent, read-only reviewer with separate specification and quality verdicts; both must pass. Initial reviews default to `standard`, moving to `deep` only for difficulty in the review itself. Whole-change final review uses `deep`, or `audit` for a complex plan. Internal steps stay within their task. Reviews use fixed revisions, binding constraints, the actual diff, and test evidence. A passed SDD task review can serve as final review only for a single-task non-complex plan covering every requirement and change at the identical final scope, version, and evidence. Changes invalidate that reuse; multi-task and complex plans retain whole-change review. Native execution uses its own task verification and one independent whole-change final review, without per-task subagent reviews. Consolidation never extends repair or recovery allowances.
+
+**Matt reviews.** Two independent, read-only reviewers check project standards and the original requirements in parallel. They report separately on the same changes, including uncommitted edits and new files in scope. If the work or evidence changes, the agent repeats affected checks and reviews. Skipped tests never count as passes. A standalone review without a spec leaves requirements unassessed. If the `implement-spec` review finds issues, one fresh implementer fixes and verifies them together.
 
 **Waiting.** In Superpowers SDD, allow at least 30 minutes between unsolicited checks after dispatch or resumption. Completion, questions, concrete failure and user messages are handled immediately. Silence alone does not justify interrupting or replacing a worker. Keep the identity, evidence and repair count when resuming work.
 
